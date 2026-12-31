@@ -106,6 +106,8 @@ test('moderation, settings and responsive navigation', async ({ page, browser })
 })
 
 test('direct messages, profile editing and community interactions', async ({ page, browser }, testInfo) => {
+  const message = 'Hello from browser QA ' + testInfo.retry
+  const reply = 'Reply from alumni QA ' + testInfo.retry
   await login(page, 'qa_student')
   await closePoster(page)
   const alumni = await browser.newPage()
@@ -114,14 +116,14 @@ test('direct messages, profile editing and community interactions', async ({ pag
   await page.goto('/messages')
   await page.getByRole('button', { name: 'New message' }).click()
   await page.getByRole('dialog').getByRole('button', { name: /qa_alumni/ }).click()
-  await page.getByLabel('Write a message').fill('Hello from browser QA')
+  await page.getByLabel('Write a message').fill(message)
   await page.getByRole('button', { name: 'Send', exact: true }).click()
-  await expect(page.getByText('Hello from browser QA')).toBeVisible()
+  await expect(page.locator('p').filter({ hasText: message })).toBeVisible()
   await alumni.goto('/messages')
-  await expect(alumni.getByText('Hello from browser QA')).toBeVisible()
-  await alumni.getByLabel('Write a message').fill('Reply from alumni QA')
+  await expect(alumni.locator('p').filter({ hasText: message })).toBeVisible()
+  await alumni.getByLabel('Write a message').fill(reply)
   await alumni.getByRole('button', { name: 'Send', exact: true }).click()
-  await expect(page.getByText('Reply from alumni QA')).toBeVisible({ timeout: 15000 })
+  await expect(page.locator('p').filter({ hasText: reply })).toBeVisible({ timeout: 15000 })
   await page.goto('/profile')
   await page.getByRole('button', { name: 'Edit Profile' }).click()
   await page.getByRole('button', { name: 'Save Profile' }).click()
