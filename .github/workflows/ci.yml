@@ -53,6 +53,8 @@ jobs:
         working-directory: frontend
       - run: npm test
         working-directory: frontend
+      - run: npm run test:sites
+        working-directory: frontend
       - run: npm run build
         working-directory: frontend
 
