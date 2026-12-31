@@ -10,6 +10,7 @@ from ask.models import Answer, Comment, Question
 from messaging.models import MessageReport
 from opportunities.models import Opportunity
 from shares.models import Post
+from community.models import CampusEvent
 
 
 class ManagementAccessView(APIView):
@@ -24,7 +25,7 @@ class ModerationQueueView(APIView):
 
     def get(self, request):
         selected = request.query_params.get('type', 'all')
-        allowed = {'all', 'questions', 'answers', 'comments', 'posts', 'opportunities', 'reports'}
+        allowed = {'all', 'questions', 'answers', 'comments', 'posts', 'opportunities', 'reports', 'events'}
         if selected not in allowed:
             return Response({'detail': 'Unknown moderation queue.'}, status=400)
         items = []
@@ -42,10 +43,14 @@ class ModerationQueueView(APIView):
                 items.append({'kind': 'posts', 'id': obj.pk, 'title': obj.title or obj.get_post_type_display(), 'body': obj.content, 'author': obj.author.username, 'created_at': obj.created_at, 'target_url': '/share'})
         if selected in ('all', 'opportunities'):
             for obj in Opportunity.objects.filter(moderation_status='pending').select_related('author').order_by('-created_at')[:100]:
-                items.append({'kind': 'opportunities', 'id': obj.pk, 'title': obj.title, 'body': obj.description, 'author': obj.author.username, 'created_at': obj.created_at, 'target_url': '/opportunities'})
+                items.append({'kind': 'opportunities', 'id': obj.pk, 'title': obj.title, 'body': obj.description, 'author': obj.author.username, 'created_at': obj.created_at, 'target_url': '/opportunities', 'has_poster': bool(obj.poster_mime)})
         if selected in ('all', 'reports'):
             for obj in MessageReport.objects.filter(status='open').select_related('reporter', 'reported_user', 'message').order_by('-created_at')[:100]:
                 items.append({'kind': 'reports', 'id': obj.pk, 'title': 'Message safety report', 'body': obj.details or obj.get_reason_display(), 'author': obj.reporter.username, 'reported_user': obj.reported_user.username, 'reason': obj.get_reason_display(), 'created_at': obj.created_at, 'target_url': f'/messages'})
+        if selected in ('all', 'events'):
+            for obj in CampusEvent.objects.filter(moderation_status='pending').select_related('author').order_by('-created_at')[:100]:
+                items.append({'kind': 'events', 'id': obj.pk, 'title': obj.title, 'body': obj.description,
+                              'author': obj.author.username, 'created_at': obj.created_at, 'target_url': '/events'})
         items.sort(key=lambda item: item['created_at'], reverse=True)
         for item in items:
             item['created_at'] = item['created_at'].isoformat()
@@ -56,13 +61,14 @@ class ModerationQueueView(APIView):
             'posts': Post.objects.filter(moderation_status='pending').count(),
             'opportunities': Opportunity.objects.filter(moderation_status='pending').count(),
             'reports': MessageReport.objects.filter(status='open').count(),
+            'events': CampusEvent.objects.filter(moderation_status='pending').count(),
         }
         return Response({'results': items[:150], 'counts': counts})
 
 
 class ModerateItemView(APIView):
     permission_classes = [IsAdminUser]
-    models = {'questions': Question, 'answers': Answer, 'comments': Comment, 'posts': Post, 'opportunities': Opportunity}
+    models = {'questions': Question, 'answers': Answer, 'comments': Comment, 'posts': Post, 'opportunities': Opportunity, 'events': CampusEvent}
 
     def post(self, request, kind, item_id):
         action = request.data.get('action')

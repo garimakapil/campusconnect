@@ -1,5 +1,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useLocation, useOutletContext } from 'react-router-dom'
+import SaveButton from '../../components/ui/SaveButton'
+import PosterPreview from '../../components/ui/PosterPreview'
 import {
   getOpportunities,
   createOpportunity,
@@ -17,6 +20,8 @@ const opportunityTypes = [
 ]
 
 function OpportunitiesPage() {
+  const { profile } = useOutletContext() || {}
+  const location = useLocation()
   const [opportunities, setOpportunities] = useState([])
   const [composing, setComposing] = useState(false)
   const [sort, setSort] = useState('recent')
@@ -28,6 +33,7 @@ function OpportunitiesPage() {
   const [description, setDescription] = useState('')
   const [applicationUrl, setApplicationUrl] = useState('')
   const [deadline, setDeadline] = useState('')
+  const [poster, setPoster] = useState(null)
 
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
@@ -51,6 +57,12 @@ function OpportunitiesPage() {
     return () => window.clearTimeout(timer)
   }, [loadOpportunities])
 
+  useEffect(() => {
+    if (!loading && location.hash.startsWith('#opportunity-')) {
+      document.getElementById(location.hash.slice(1))?.scrollIntoView({ block: 'start' })
+    }
+  }, [loading, location.hash])
+
   const filteredOpportunities = useMemo(() => {
     const items = selectedType === 'all' ? [...opportunities] : opportunities.filter(item => item.opportunity_type === selectedType)
     return items.sort((a, b) => sort === 'deadline'
@@ -71,14 +83,22 @@ function OpportunitiesPage() {
     setSuccess(false)
 
     try {
-      await createOpportunity({
+      const payload = {
         title: title.trim(),
         opportunity_type: type,
         organization: organization.trim(),
         description: description.trim(),
         application_url: applicationUrl.trim(),
         deadline: deadline || null,
-      })
+      }
+      if (poster) {
+        const form = new FormData()
+        Object.entries(payload).forEach(([key, value]) => { if (value !== null) form.append(key, value) })
+        form.append('poster', poster)
+        await createOpportunity(form)
+      } else {
+        await createOpportunity(payload)
+      }
 
       setTitle('')
       setType('internship')
@@ -86,6 +106,7 @@ function OpportunitiesPage() {
       setDescription('')
       setApplicationUrl('')
       setDeadline('')
+      setPoster(null)
       setSuccess(true)
       setComposing(false)
     } catch {
@@ -121,10 +142,10 @@ function OpportunitiesPage() {
 
       {/* Submission form */}
       <div className="surface-card p-5 sm:p-6">
-        <button type="button" aria-expanded={composing} onClick={() => setComposing(!composing)} className="flex w-full items-center justify-between text-left font-semibold text-[#234d3b]">
+        <button type="button" aria-expanded={composing} onClick={() => setComposing(!composing)} className="flex w-full items-center justify-between text-left font-semibold text-[#4839ad]">
           {composing ? 'Close submission form' : 'Share an opportunity'} <span aria-hidden="true">{composing ? '−' : '+'}</span>
         </button>
-        {success && !composing && <p role="status" className="mt-3 text-sm text-[#356047]">Your opportunity was submitted for moderation.</p>}
+        {success && !composing && <p role="status" className="mt-3 text-sm text-[#4b3bb4]">Your opportunity was submitted for moderation.</p>}
 
         {composing && <form onSubmit={handleSubmit} className="mt-4 space-y-4">
 
@@ -142,6 +163,18 @@ function OpportunitiesPage() {
               required
               className="field-control"
             />
+          </div>
+
+          <div>
+            <label htmlFor="opportunity-poster" className="field-label">Event poster (optional)</label>
+            <input id="opportunity-poster" type="file" accept="image/png,image/jpeg,image/webp" className="field-control"
+              onChange={e => {
+                const file = e.target.files?.[0] || null
+                if (file && file.size > 3 * 1024 * 1024) {
+                  e.target.value = ''; setPoster(null); setError('Poster must be at most 3 MB.')
+                } else { setPoster(file); setError('') }
+              }} />
+            <p className="meta-text mt-1">PNG, JPEG or WebP, up to 3 MB. The latest approved poster appears once when members open the app.</p>
           </div>
 
           <div className="grid gap-4 md:grid-cols-2">
@@ -311,6 +344,7 @@ function OpportunitiesPage() {
             {filteredOpportunities.map((item) => (
               <article
                 key={item.id}
+                id={'opportunity-' + item.id}
                 className="surface-card p-5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -338,6 +372,7 @@ function OpportunitiesPage() {
                 <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-slate-700">
                   {item.description}
                 </p>
+                {item.has_poster && <PosterPreview id={item.id} title={item.title} />}
 
                   <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
                   <div className="space-y-1">
@@ -349,6 +384,8 @@ function OpportunitiesPage() {
                     </p>
                   </div>
 
+                  <div className="flex flex-wrap items-center gap-2">
+                  <SaveButton username={profile?.username} item={{ key: 'opportunity:' + item.id, kind: 'Opportunity', title: item.title, href: '/opportunities#opportunity-' + item.id, stage: 'Saved' }} />
                   {item.application_url && (
                     <a
                       href={item.application_url}
@@ -359,6 +396,7 @@ function OpportunitiesPage() {
                       Apply / Register
                     </a>
                   )}
+                  </div>
                 </div>
               </article>
             ))}

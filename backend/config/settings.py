@@ -88,6 +88,7 @@ INSTALLED_APPS = [
     'notifications.apps.NotificationsConfig',
     'explore.apps.ExploreConfig',
     'campus_management.apps.CampusManagementConfig',
+      'community.apps.CommunityConfig',
 ]
 
 MIDDLEWARE = [
@@ -214,9 +215,19 @@ STATIC_URL = 'static/'
 
 MAILERS = {
     'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
+        'BACKEND': os.getenv('EMAIL_BACKEND', 'django.core.mail.backends.console.EmailBackend'),
+        'OPTIONS': ({
+            'host': os.getenv('EMAIL_HOST', ''),
+            'port': int(os.getenv('EMAIL_PORT', '587')),
+            'username': os.getenv('EMAIL_HOST_USER', ''),
+            'password': os.getenv('EMAIL_HOST_PASSWORD', ''),
+            'use_tls': _env_bool('EMAIL_USE_TLS', True),
+            'timeout': 20,
+        } if os.getenv('EMAIL_BACKEND') == 'django.core.mail.backends.smtp.EmailBackend' else {}),
     },
 }
+
+DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'noreply@campusconnect.invalid')
 
 
 AUTH_USER_MODEL = 'accounts.User'

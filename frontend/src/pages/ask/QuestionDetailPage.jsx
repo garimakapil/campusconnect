@@ -1,5 +1,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
+import Reactions from '../../components/ui/Reactions'
+import Votes from '../../components/ui/Votes'
 import { Link, useParams } from 'react-router-dom'
 import {
   getQuestions,
@@ -176,6 +178,8 @@ function QuestionDetailPage() {
           <span>Asked by {question.author_name}</span>
           <span>{new Date(question.created_at).toLocaleDateString()}</span>
         </div>
+        <Reactions kind="question" id={question.id} />
+        <Votes kind="question" id={question.id} />
       </article>
 
       <section className="surface-card p-5 sm:p-6">
@@ -259,6 +263,8 @@ function QuestionDetailPage() {
                 <p className="text-xs text-slate-400 mt-4">
                   {new Date(answer.created_at).toLocaleDateString()}
                 </p>
+                <Reactions kind="answer" id={answer.id} />
+                <Votes kind="answer" id={answer.id} />
 
                 {/* Comments section */}
                 <div className="border-t border-slate-100 mt-5 pt-5">

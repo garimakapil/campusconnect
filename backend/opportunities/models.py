@@ -39,6 +39,8 @@ class Opportunity(models.Model):
     application_url = models.URLField(blank=True)
 
     deadline = models.DateField(null=True, blank=True)
+    poster_data = models.BinaryField(null=True, blank=True, editable=False)
+    poster_mime = models.CharField(max_length=30, blank=True, editable=False)
 
     moderation_status = models.CharField(
         max_length=20,

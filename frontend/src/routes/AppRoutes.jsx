@@ -3,6 +3,8 @@ import AppLayout from '../components/layout/AppLayout'
 import ProtectedRoute from '../components/auth/ProtectedRoute'
 import ManagementRoute from '../components/auth/ManagementRoute'
 import HomePage from '../pages/home/HomePage'
+import SavedPage from '../pages/saved/SavedPage'
+import { MentorshipPage, GroupsPage, EventsPage, SettingsPage } from '../pages/community/CommunityPage'
 import LoginPage from '../pages/auth/LoginPage'
 import ProfilePage from '../pages/profile/ProfilePage'
 import AskPage from '../pages/ask/AskPage'
@@ -25,6 +27,11 @@ function AppRoutes() {
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>
           <Route path="/" element={<HomePage />} />
+          <Route path="/saved" element={<SavedPage />} />
+          <Route path="/mentorship" element={<MentorshipPage />} />
+          <Route path="/groups" element={<GroupsPage />} />
+          <Route path="/events" element={<EventsPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
           <Route path="/ask" element={<AskPage />} />
           <Route path="/share" element={<SharePage />} />
           <Route path="/opportunities" element={<OpportunitiesPage />} />

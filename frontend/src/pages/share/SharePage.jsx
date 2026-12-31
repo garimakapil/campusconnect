@@ -1,6 +1,8 @@
 
 import { useCallback, useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useLocation, useOutletContext, useSearchParams } from 'react-router-dom'
+import SaveButton from '../../components/ui/SaveButton'
+import Reactions from '../../components/ui/Reactions'
 import { getPosts, createPost } from '../../services/auth'
 
 const postTypes = [
@@ -15,6 +17,8 @@ const postTypes = [
 ]
 
 function SharePage() {
+  const { profile } = useOutletContext() || {}
+  const location = useLocation()
   const [searchParams] = useSearchParams()
   const [posts, setPosts] = useState([])
   const [composing, setComposing] = useState(() => searchParams.get('compose') === '1')
@@ -25,6 +29,12 @@ function SharePage() {
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState(false)
+
+  useEffect(() => {
+    if (!loading && location.hash.startsWith('#post-')) {
+      document.getElementById(location.hash.slice(1))?.scrollIntoView({ block: 'start' })
+    }
+  }, [loading, location.hash])
 
   const loadPosts = useCallback(async () => {
     try {
@@ -97,7 +107,7 @@ function SharePage() {
 
       {/* Create post */}
       <div className="surface-card p-5 sm:p-6">
-        <button type="button" aria-expanded={composing} onClick={() => setComposing(!composing)} className="flex w-full items-center justify-between text-left font-semibold text-[#234d3b]">
+        <button type="button" aria-expanded={composing} onClick={() => setComposing(!composing)} className="flex w-full items-center justify-between text-left font-semibold text-[#4839ad]">
           {composing ? 'Close composer' : 'Create a post'} <span aria-hidden="true">{composing ? '−' : '+'}</span>
         </button>
 
@@ -175,7 +185,7 @@ function SharePage() {
             </button>
           </div>
         </form>}
-        {success && !composing && <p role="status" className="mt-3 text-sm text-[#356047]">Your post was submitted for moderation.</p>}
+        {success && !composing && <p role="status" className="mt-3 text-sm text-[#4b3bb4]">Your post was submitted for moderation.</p>}
       </div>
 
       {/* Posts feed */}
@@ -202,6 +212,7 @@ function SharePage() {
             {posts.map((post) => (
               <article
                 key={post.id}
+                id={'post-' + post.id}
                 className="surface-card p-5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -225,11 +236,13 @@ function SharePage() {
                   {post.content}
                 </p>
 
-                <div className="mt-4 border-t border-gray-100 pt-3">
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-3">
                   <p className="text-sm font-medium text-gray-600">
                     Shared by {post.author_name}
                   </p>
+                  <SaveButton username={profile?.username} item={{ key: 'post:' + post.id, kind: 'Post', title: post.title || 'Community post', href: '/share#post-' + post.id }} />
                 </div>
+                <Reactions kind="post" id={post.id} />
               </article>
             ))}
           </div>

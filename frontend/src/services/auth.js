@@ -69,7 +69,7 @@ async function refreshAccessToken() {
 }
 
 // Common API request function with automatic token refresh.
-async function authenticatedRequest(endpoint, options = {}) {
+export async function authenticatedRequest(endpoint, options = {}) {
   let token = sessionStorage.getItem('access_token')
 
   if (!token) {
@@ -102,6 +102,16 @@ async function authenticatedRequest(endpoint, options = {}) {
   }
 
   return data
+}
+
+export async function authenticatedBlob(endpoint) {
+  let token = sessionStorage.getItem('access_token')
+  if (!token) throw new Error('Please log in to continue.')
+  const fetchImage = value => fetch(`${API_BASE_URL}${endpoint}`, { headers: { Authorization: `Bearer ${value}` } })
+  let response = await fetchImage(token)
+  if (response.status === 401) response = await fetchImage(await refreshAccessToken())
+  if (!response.ok) throw new Error('Image unavailable.')
+  return response.blob()
 }
 
 // Get logged-in user's profile.
@@ -195,6 +205,9 @@ export async function getOpportunities() {
 }
 
 export async function createOpportunity(opportunityData) {
+  if (opportunityData instanceof FormData) {
+    return authenticatedRequest('/opportunities/', { method: 'POST', body: opportunityData })
+  }
   return authenticatedRequest('/opportunities/', {
     method: 'POST',
     headers: {

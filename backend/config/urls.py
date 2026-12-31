@@ -40,4 +40,5 @@ urlpatterns = [
     path('api/v1/notifications/', include('notifications.urls')),
     path('api/v1/explore/', include('explore.urls')),
     path('api/v1/management/', include('campus_management.urls')),
+    path('api/v1/community/', include('community.urls')),
 ]
