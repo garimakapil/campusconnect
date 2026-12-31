@@ -185,7 +185,7 @@ function SharePage() {
             </button>
           </div>
         </form>}
-        {success && !composing && <p role="status" className="mt-3 text-sm text-[#4b3bb4]">Your post was submitted for moderation.</p>}
+        {success && !composing && <p role="status" className="text-link mt-3">Your post was submitted for moderation.</p>}
       </div>
 
       {/* Posts feed */}

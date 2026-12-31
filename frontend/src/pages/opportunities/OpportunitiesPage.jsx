@@ -142,10 +142,10 @@ function OpportunitiesPage() {
 
       {/* Submission form */}
       <div className="surface-card p-5 sm:p-6">
-        <button type="button" aria-expanded={composing} onClick={() => setComposing(!composing)} className="flex w-full items-center justify-between text-left font-semibold text-[#4839ad]">
+        <button type="button" aria-expanded={composing} onClick={() => setComposing(!composing)} className="text-link flex w-full items-center justify-between text-left font-semibold">
           {composing ? 'Close submission form' : 'Share an opportunity'} <span aria-hidden="true">{composing ? '−' : '+'}</span>
         </button>
-        {success && !composing && <p role="status" className="mt-3 text-sm text-[#4b3bb4]">Your opportunity was submitted for moderation.</p>}
+        {success && !composing && <p role="status" className="text-link mt-3">Your opportunity was submitted for moderation.</p>}
 
         {composing && <form onSubmit={handleSubmit} className="mt-4 space-y-4">
 
