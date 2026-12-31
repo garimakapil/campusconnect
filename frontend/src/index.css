@@ -1,0 +1,191 @@
+@import "tailwindcss";
+
+@theme {
+  --color-blue-50: #eef4f0;
+  --color-blue-100: #d9e7de;
+  --color-blue-200: #bad2c2;
+  --color-blue-300: #92b39b;
+  --color-blue-400: #6d9378;
+  --color-blue-500: #4c765d;
+  --color-blue-600: #356047;
+  --color-blue-700: #284d3a;
+  --color-blue-800: #1e3d2f;
+  --color-blue-900: #172f25;
+  --color-blue-950: #10231b;
+  --color-indigo-50: #f7eee9;
+  --color-indigo-100: #efdcd1;
+  --color-indigo-600: #a85d42;
+  --color-indigo-700: #874832;
+}
+
+:root {
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  color: #1b2a22;
+  background: #f5f5f0;
+  font-optical-sizing: auto;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  background: #f5f5f0;
+}
+
+.app-canvas {
+  background:
+    radial-gradient(ellipse at 88% 0%, rgb(93 132 103 / 8%), transparent 34rem),
+    #f5f5f0;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+@layer base {
+  button {
+    transition-property: color, background-color, border-color, box-shadow, transform, opacity;
+    transition-duration: 160ms;
+    transition-timing-function: ease-out;
+  }
+
+  button:disabled { cursor: not-allowed; }
+
+  input:not([type="checkbox"]):not([type="radio"]), textarea, select {
+    color: #1b2a22;
+    background-color: #fff;
+  }
+
+  input::placeholder, textarea::placeholder { color: #94a3b8; }
+}
+
+@layer components {
+  .cc-sidebar-nav {
+    scrollbar-width: none;
+  }
+
+  .cc-sidebar-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .page-eyebrow {
+    color: #526e5a;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    line-height: 1.25rem;
+    text-transform: uppercase;
+  }
+
+  .page-title {
+    margin-top: 0.25rem;
+    color: #1b2a22;
+    font-size: clamp(1.65rem, 2.4vw, 2rem);
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    line-height: 1.15;
+  }
+
+  .page-description {
+    margin-top: 0.5rem;
+    max-width: 42rem;
+    color: #6b756d;
+    font-size: 0.9375rem;
+    line-height: 1.65;
+  }
+
+  .surface-card {
+    border: 1px solid #e2e5df;
+    border-radius: 1rem;
+    background: #fff;
+    box-shadow: 0 1px 2px rgb(15 23 42 / 4%), 0 8px 24px rgb(15 23 42 / 3%);
+  }
+
+  .field-control {
+    width: 100%;
+    min-height: 2.75rem;
+    border: 1px solid #d4ddd5;
+    border-radius: 0.75rem;
+    padding: 0.65rem 0.85rem;
+    font-size: 0.875rem;
+    outline: none;
+    transition: border-color 160ms ease, box-shadow 160ms ease;
+  }
+
+  .field-control:focus {
+    border-color: #6d9378;
+    box-shadow: 0 0 0 4px rgb(76 118 93 / 13%);
+  }
+
+  .btn-primary, .btn-secondary {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 0.75rem;
+    padding: 0.625rem 1rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  .btn-primary {
+    border: 1px solid #284d3a;
+    background: #284d3a;
+    color: #fff;
+    box-shadow: 0 3px 8px rgb(26 55 39 / 12%);
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    border-color: #172f25;
+    background: #1e3d2f;
+    box-shadow: 0 5px 14px rgb(26 55 39 / 18%);
+  }
+
+  .btn-secondary {
+    border: 1px solid #d8ded7;
+    background: #fff;
+    color: #334155;
+  }
+
+  .btn-secondary:hover:not(:disabled) {
+    border-color: #b9c8bc;
+    background: #f7f8f4;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+::selection {
+  color: #fff;
+  background: #356047;
+}
+
+:focus-visible {
+  outline: 3px solid rgb(76 118 93 / 55%);
+  outline-offset: 2px;
+}
