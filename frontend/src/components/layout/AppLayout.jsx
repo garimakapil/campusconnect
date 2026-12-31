@@ -29,9 +29,8 @@ export default function AppLayout() {
       <header className="sticky top-0 z-30 flex min-h-16 items-center gap-3 border-b border-[#e0e5dc] bg-[#fffefa]/95 px-4 backdrop-blur sm:px-6 lg:px-8">
         <p className="hidden shrink-0 text-xs font-bold uppercase tracking-[0.12em] text-[#647267] lg:block">Campus community</p>
         <form onSubmit={search} role="search" className="ml-auto flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-[#dce4da] bg-[#f3f5ef] px-3 py-2 sm:max-w-sm">
-          <Icon name="explore" size={18} className="shrink-0 text-[#526e5a]" />
+          <button type="submit" aria-label="Search" className="shrink-0 rounded-md p-1 text-[#526e5a] hover:bg-[#e0e8dd]"><Icon name="explore" size={18} /></button>
           <input aria-label="Search campus" placeholder="Search campus" value={query} onChange={e => setQuery(e.target.value)} className="min-w-0 flex-1 bg-transparent! text-sm outline-none" />
-          <button type="submit" className="sr-only">Search</button>
         </form>
         <div className="relative">
           <button type="button" aria-label="Account menu" aria-expanded={menu} onClick={() => setMenu(!menu)} className="flex h-10 w-10 items-center justify-center rounded-full border border-[#d9e2d7] bg-[#e6eee3] font-bold text-[#315842]">{profile?.username ? profile.username[0].toUpperCase() : <Icon name="profile" />}</button>

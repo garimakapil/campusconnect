@@ -98,7 +98,9 @@ function OpportunitiesPage() {
   function formatDate(date) {
     if (!date) return 'Not specified'
 
-    return new Date(`${date}T00:00:00`).toLocaleDateString('en-IN', {
+    const parsed = new Date(date.length === 10 ? `${date}T00:00:00` : date)
+    if (Number.isNaN(parsed.getTime())) return 'Not specified'
+    return parsed.toLocaleDateString('en-IN', {
       day: 'numeric',
       month: 'short',
       year: 'numeric',

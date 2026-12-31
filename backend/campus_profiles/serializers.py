@@ -79,6 +79,8 @@ class PublicProfileSerializer(serializers.ModelSerializer):
         ]
 
     def get_is_following(self, obj):
+        if hasattr(obj, 'qa_following'):
+            return obj.qa_following
         request = self.context.get('request')
         if not request or not request.user.is_authenticated:
             return False
@@ -89,6 +91,12 @@ class PublicProfileSerializer(serializers.ModelSerializer):
         ).exists()
 
     def get_connection_status(self, obj):
+        if hasattr(obj, 'qa_sent_status'):
+            if obj.qa_sent_status:
+                return f"sent_{obj.qa_sent_status}"
+            if obj.qa_received_status:
+                return f"received_{obj.qa_received_status}"
+            return None
         request = self.context.get('request')
         if not request or not request.user.is_authenticated:
             return None
@@ -112,6 +120,8 @@ class PublicProfileSerializer(serializers.ModelSerializer):
         return None
 
     def get_connection_id(self, obj):
+        if hasattr(obj, 'qa_sent_id'):
+            return obj.qa_sent_id or obj.qa_received_id
         request = self.context.get('request')
         if not request or not request.user.is_authenticated:
             return None
@@ -131,12 +141,18 @@ class PublicProfileSerializer(serializers.ModelSerializer):
 
 
     def get_followers_count(self, obj):
-         return Follow.objects.filter(following=obj.user).count()
+        if hasattr(obj, 'qa_followers'):
+            return obj.qa_followers
+        return Follow.objects.filter(following=obj.user).count()
 
     def get_following_count(self, obj):
-         return Follow.objects.filter(follower=obj.user).count()
+        if hasattr(obj, 'qa_followed'):
+            return obj.qa_followed
+        return Follow.objects.filter(follower=obj.user).count()
 
     def get_connections_count(self, obj):
+        if hasattr(obj, 'qa_sent_accepted'):
+            return obj.qa_sent_accepted + obj.qa_received_accepted
         return Connection.objects.filter(
             Q(requester=obj.user, status='accepted') |
             Q(recipient=obj.user, status='accepted')
