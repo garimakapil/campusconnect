@@ -135,6 +135,7 @@ DATABASES = {
         'PORT': os.getenv('DB_PORT', '5432'),
         'OPTIONS': {
             'sslmode': os.getenv('DB_SSLMODE', 'require'),
+            'connect_timeout': int(os.getenv('DB_CONNECT_TIMEOUT', '5')),
         },
     }
 }

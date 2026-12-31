@@ -20,13 +20,14 @@ from rest_framework_simplejwt.views import (
     TokenRefreshView,
     TokenVerifyView,
 )
-from accounts.views import health_check
+from accounts.views import health_check, readiness_check
 from accounts.token_views import LoginView
 
 urlpatterns = [
     path('admin/', admin.site.urls),
 
     path('api/v1/health/', health_check),
+    path('api/v1/ready/', readiness_check),
 
     path('api/v1/profile/', include('campus_profiles.urls')),
 
