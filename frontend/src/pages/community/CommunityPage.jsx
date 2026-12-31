@@ -8,12 +8,14 @@ function useResource(path) {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
   const reload = useCallback(async () => {
-    setLoading(true)
     try { setData(await communityRequest(path)); setError('') }
     catch { setError('Unable to load this section. Please try again.') }
     finally { setLoading(false) }
   }, [path])
-  useEffect(() => { reload() }, [reload])
+  useEffect(() => {
+    const timer = window.setTimeout(reload, 0)
+    return () => window.clearTimeout(timer)
+  }, [reload])
   return { data, error, loading, reload }
 }
 function Heading({ title, description }) {

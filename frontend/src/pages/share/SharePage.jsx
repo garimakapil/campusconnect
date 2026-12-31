@@ -107,7 +107,7 @@ function SharePage() {
 
       {/* Create post */}
       <div className="surface-card p-5 sm:p-6">
-        <button type="button" aria-expanded={composing} onClick={() => setComposing(!composing)} className="flex w-full items-center justify-between text-left font-semibold text-[#4839ad]">
+        <button type="button" aria-expanded={composing} onClick={() => setComposing(!composing)} className="text-link flex w-full items-center justify-between text-left font-semibold">
           {composing ? 'Close composer' : 'Create a post'} <span aria-hidden="true">{composing ? '−' : '+'}</span>
         </button>
 

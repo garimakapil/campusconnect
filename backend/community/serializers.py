@@ -30,6 +30,8 @@ class GroupSerializer(serializers.ModelSerializer):
         read_only_fields = ['id', 'joined', 'member_count']
 
     def get_joined(self, obj):
+        if hasattr(obj, 'qa_joined'):
+            return obj.qa_joined
         return obj.members.filter(pk=self.context['request'].user.pk).exists()
 
 
@@ -43,4 +45,6 @@ class EventSerializer(serializers.ModelSerializer):
         read_only_fields = ['id', 'registered', 'attendee_count', 'moderation_status']
 
     def get_registered(self, obj):
+        if hasattr(obj, 'qa_registered'):
+            return obj.qa_registered
         return obj.attendees.filter(pk=self.context['request'].user.pk).exists()

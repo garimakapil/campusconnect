@@ -232,8 +232,14 @@ DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'noreply@campusconnect.inva
 
 AUTH_USER_MODEL = 'accounts.User'
 
+# Use a shared Django cache in multi-instance deployments for a shared limit.
+LOGIN_RATE_LIMIT = os.getenv('LOGIN_RATE_LIMIT', '10/min')
+
 # Django REST Framework configuration
 REST_FRAMEWORK = {
+    # Trust forwarded client addresses only when explicitly configured for a
+    # known, sanitizing reverse-proxy chain.
+    'NUM_PROXIES': int(os.getenv('TRUSTED_PROXY_COUNT', '0')),
     'DEFAULT_AUTHENTICATION_CLASSES': [
         'rest_framework_simplejwt.authentication.JWTAuthentication',
     ],

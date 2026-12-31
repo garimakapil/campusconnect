@@ -94,7 +94,7 @@ export default function HomePage() {
           </Link>)}</div> : <p className="meta-text">Explore the campus network.</p>}
           <Link to="/connect" className="text-link">Find people →</Link>
         </section>
-        <Link to="/notifications" className="notice-card"><Icon name="notifications" /><span>{data.unread == null ? 'Notifications' : data.unread + ' unread notifications'}</span><span aria-hidden="true">→</span></Link>
+        <Link to="/notifications" className="notice-card"><Icon name="notifications" /><span>{data.unread == null ? 'Notifications' : data.unread + ' unread notification' + (data.unread === 1 ? '' : 's')}</span><span aria-hidden="true">→</span></Link>
       </aside>
     </div>
   </div>

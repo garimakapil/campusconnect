@@ -75,7 +75,8 @@ class AcceptAnswerView(APIView):
         answer = get_object_or_404(
             Answer.objects.select_related('question'),
             id=answer_id,
-            moderation_status='approved'
+            moderation_status='approved',
+            question__moderation_status='approved'
         )
 
         # Only the person who asked the question can accept an answer.

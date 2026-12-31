@@ -28,14 +28,15 @@ export async function login(username, password) {
     body: JSON.stringify({ username, password }),
   })
 
-  const data = await response.json()
+  const data = await response.json().catch(() => null)
 
   if (!response.ok) {
     throw new Error(
-      data.detail || 'Login failed. Check your credentials.'
+      data?.detail || (response.status === 429 ? 'Too many login attempts. Please try again later.' : 'Login failed. Check your credentials.')
     )
   }
 
+  if (!data?.access || !data?.refresh) throw new Error('Invalid login response. Please try again.')
   saveTokens(data)
   return data
 }
@@ -57,9 +58,9 @@ async function refreshAccessToken() {
     body: JSON.stringify({ refresh }),
   })
 
-  const data = await response.json()
+  const data = await response.json().catch(() => null)
 
-  if (!response.ok || !data.access) {
+  if (!response.ok || !data?.access) {
     logout()
     throw new Error('Session expired. Please log in again.')
   }

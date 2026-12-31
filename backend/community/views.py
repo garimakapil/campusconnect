@@ -1,7 +1,8 @@
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
-from django.db.models import Count
+from django.db.models import Count, Exists, OuterRef
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from rest_framework import serializers, status
 from rest_framework.permissions import IsAdminUser, IsAuthenticated
 from rest_framework.response import Response
@@ -35,14 +36,23 @@ class SavedView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        result = []
-        for item in SavedItem.objects.filter(user=request.user).order_by('-created_at'):
-            model, prefix = TARGETS[item.kind]
-            query = model.objects.filter(pk=item.object_id, moderation_status='approved')
-            if item.kind == 'opportunity':
+        items = list(SavedItem.objects.filter(user=request.user).order_by('-created_at'))
+        objects = {}
+        for kind, (model, _) in TARGETS.items():
+            ids = [item.object_id for item in items if item.kind == kind]
+            if not ids:
+                continue
+            query = model.objects.filter(pk__in=ids, moderation_status='approved')
+            if kind == 'opportunity':
                 query = query.defer('poster_data')
-            obj = query.first()
-            if obj:
+            if kind == 'answer':
+                query = query.filter(question__moderation_status='approved')
+            objects[kind] = query.in_bulk()
+        result = []
+        for item in items:
+            obj = objects.get(item.kind, {}).get(item.object_id)
+            prefix = TARGETS.get(item.kind, (None, None))[1]
+            if obj and prefix:
                 result.append({'kind': item.kind, 'object_id': item.object_id, 'stage': item.stage,
                                'title': obj.title or 'Community post', 'href': prefix + str(obj.pk)})
         return Response(result)
@@ -175,7 +185,8 @@ class GroupView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        rows = Group.objects.annotate(member_count=Count('members')).order_by('name')
+        membership = Group.members.through.objects.filter(group_id=OuterRef('pk'), user_id=request.user.pk)
+        rows = Group.objects.annotate(member_count=Count('members'), qa_joined=Exists(membership)).order_by('name')
         return Response(GroupSerializer(rows, many=True, context={'request': request}).data)
 
     def post(self, request):
@@ -222,7 +233,9 @@ class EventView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        rows = CampusEvent.objects.filter(moderation_status='approved').annotate(attendee_count=Count('attendees')).order_by('starts_at')
+        attendance = CampusEvent.attendees.through.objects.filter(campusevent_id=OuterRef('pk'), user_id=request.user.pk)
+        rows = CampusEvent.objects.filter(moderation_status='approved').annotate(
+            attendee_count=Count('attendees'), qa_registered=Exists(attendance)).order_by('starts_at')
         return Response(EventSerializer(rows, many=True, context={'request': request}).data)
 
     def post(self, request):
@@ -239,6 +252,8 @@ class EventRegistrationView(APIView):
         event = get_object_or_404(CampusEvent, pk=pk, moderation_status='approved')
         action = request.data.get('action')
         if action == 'register':
+            if event.starts_at <= timezone.now():
+                return Response({'detail': 'This event has already started.'}, status=400)
             event.attendees.add(request.user)
         elif action == 'cancel':
             event.attendees.remove(request.user)

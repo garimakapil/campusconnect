@@ -11,16 +11,16 @@ const titles = { ask: 'Questions', share: 'Community posts', opportunities: 'Opp
 export default function AppLayout() {
   const [profile, setProfile] = useState(null)
   const [query, setQuery] = useState('')
-  const [menu, setMenu] = useState(false)
+  const [menuPath, setMenuPath] = useState(null)
   const navigate = useNavigate()
   const location = useLocation()
+  const menu = menuPath === location.pathname
   const title = titles[location.pathname.split('/')[1]] || 'Dashboard'
   useEffect(() => {
     let alive = true
     getMyProfile().then(data => { if (alive) setProfile(data) }).catch(() => {})
     return () => { alive = false }
   }, [])
-  useEffect(() => { setMenu(false) }, [location.pathname])
   function search(event) {
     event.preventDefault()
     navigate('/explore' + (query.trim() ? '?q=' + encodeURIComponent(query.trim()) : ''))
@@ -40,10 +40,10 @@ export default function AppLayout() {
         </form>
         <Link to="/notifications" aria-label="Notifications" className="header-icon"><Icon name="notifications" /></Link>
         <div className="relative">
-          <button type="button" aria-label="Account menu" aria-expanded={menu} onClick={() => setMenu(!menu)} className="account-trigger">{profile?.username ? profile.username[0].toUpperCase() : <Icon name="profile" />}</button>
+          <button type="button" aria-label="Account menu" aria-expanded={menu} onClick={() => setMenuPath(menu ? null : location.pathname)} className="account-trigger">{profile?.username ? profile.username[0].toUpperCase() : <Icon name="profile" />}</button>
           {menu && <div className="account-menu">
-            <Link to="/profile" onClick={() => setMenu(false)}>My profile</Link>
-            <Link to="/saved" onClick={() => setMenu(false)}>Saved items</Link>
+            <Link to="/profile" onClick={() => setMenuPath(null)}>My profile</Link>
+            <Link to="/saved" onClick={() => setMenuPath(null)}>Saved items</Link>
             <button type="button" onClick={signOut}>Log out</button>
           </div>}
         </div>
