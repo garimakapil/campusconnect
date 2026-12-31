@@ -18,6 +18,8 @@ const opportunityTypes = [
 
 function OpportunitiesPage() {
   const [opportunities, setOpportunities] = useState([])
+  const [composing, setComposing] = useState(false)
+  const [sort, setSort] = useState('recent')
   const [selectedType, setSelectedType] = useState('all')
 
   const [title, setTitle] = useState('')
@@ -49,9 +51,12 @@ function OpportunitiesPage() {
     return () => window.clearTimeout(timer)
   }, [loadOpportunities])
 
-  const filteredOpportunities = useMemo(() => selectedType === 'all'
-    ? opportunities
-    : opportunities.filter((item) => item.opportunity_type === selectedType), [opportunities, selectedType])
+  const filteredOpportunities = useMemo(() => {
+    const items = selectedType === 'all' ? [...opportunities] : opportunities.filter(item => item.opportunity_type === selectedType)
+    return items.sort((a, b) => sort === 'deadline'
+      ? (a.deadline || '9999').localeCompare(b.deadline || '9999')
+      : (b.created_at || '').localeCompare(a.created_at || ''))
+  }, [opportunities, selectedType, sort])
 
   async function handleSubmit(e) {
     e.preventDefault()
@@ -82,6 +87,7 @@ function OpportunitiesPage() {
       setApplicationUrl('')
       setDeadline('')
       setSuccess(true)
+      setComposing(false)
     } catch {
       setError('Unable to submit the opportunity. Please try again.')
     } finally {
@@ -113,11 +119,12 @@ function OpportunitiesPage() {
 
       {/* Submission form */}
       <div className="surface-card p-5 sm:p-6">
-        <h2 className="text-lg font-semibold text-gray-900">
-          Share an opportunity
-        </h2>
+        <button type="button" aria-expanded={composing} onClick={() => setComposing(!composing)} className="flex w-full items-center justify-between text-left font-semibold text-[#234d3b]">
+          {composing ? 'Close submission form' : 'Share an opportunity'} <span aria-hidden="true">{composing ? '−' : '+'}</span>
+        </button>
+        {success && !composing && <p role="status" className="mt-3 text-sm text-[#356047]">Your opportunity was submitted for moderation.</p>}
 
-        <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+        {composing && <form onSubmit={handleSubmit} className="mt-4 space-y-4">
 
           <div>
             <label htmlFor="opportunity-title" className="mb-1 block text-sm font-medium text-slate-700">
@@ -238,7 +245,7 @@ function OpportunitiesPage() {
             </button>
           </div>
 
-        </form>
+        </form>}
       </div>
 
       {/* Opportunity feed */}
@@ -248,6 +255,16 @@ function OpportunitiesPage() {
             Explore opportunities
           </h2>
 
+          <div className="flex flex-wrap gap-2">
+          <select
+            aria-label="Sort opportunities"
+            value={sort}
+            onChange={e => setSort(e.target.value)}
+            className="field-control w-auto"
+          >
+            <option value="recent">Most recent</option>
+            <option value="deadline">Deadline first</option>
+          </select>
           <select
             aria-label="Filter opportunities by category"
             value={selectedType}
@@ -261,6 +278,7 @@ function OpportunitiesPage() {
               </option>
             ))}
           </select>
+          </div>
         </div>
 
         {loading ? (

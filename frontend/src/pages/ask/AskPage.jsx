@@ -1,7 +1,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { getQuestions, createQuestion } from '../../services/auth'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 
 const categories = [
   { value: 'academics', label: 'Academics' },
@@ -13,11 +13,12 @@ const categories = [
 ]
 
 function AskPage() {
+  const [searchParams] = useSearchParams()
   const [questions, setQuestions] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
-  const [showForm, setShowForm] = useState(false)
+  const [showForm, setShowForm] = useState(() => searchParams.get('compose') === '1')
   const [notice, setNotice] = useState('')
 
   const [form, setForm] = useState({

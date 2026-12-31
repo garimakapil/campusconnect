@@ -4,6 +4,9 @@ from django.db.models import Q
 
 
 class ProfileSerializer(serializers.ModelSerializer):
+    username = serializers.CharField(source='user.username', read_only=True)
+    user_type = serializers.CharField(source='user.user_type', read_only=True)
+    verification_status = serializers.CharField(source='user.verification_status', read_only=True)
     followers_count = serializers.SerializerMethodField()
     following_count = serializers.SerializerMethodField()
     connections_count = serializers.SerializerMethodField()

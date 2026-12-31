@@ -1,5 +1,6 @@
 
 import { useCallback, useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { getPosts, createPost } from '../../services/auth'
 
 const postTypes = [
@@ -14,7 +15,9 @@ const postTypes = [
 ]
 
 function SharePage() {
+  const [searchParams] = useSearchParams()
   const [posts, setPosts] = useState([])
+  const [composing, setComposing] = useState(() => searchParams.get('compose') === '1')
   const [postType, setPostType] = useState('experience')
   const [title, setTitle] = useState('')
   const [content, setContent] = useState('')
@@ -63,6 +66,7 @@ function SharePage() {
       setContent('')
       setPostType('experience')
       setSuccess(true)
+      setComposing(false)
     } catch {
       setError('Unable to submit your post. Please try again.')
     } finally {
@@ -93,11 +97,11 @@ function SharePage() {
 
       {/* Create post */}
       <div className="surface-card p-5 sm:p-6">
-        <h2 className="text-lg font-semibold text-gray-900">
-          Create a post
-        </h2>
+        <button type="button" aria-expanded={composing} onClick={() => setComposing(!composing)} className="flex w-full items-center justify-between text-left font-semibold text-[#234d3b]">
+          {composing ? 'Close composer' : 'Create a post'} <span aria-hidden="true">{composing ? '−' : '+'}</span>
+        </button>
 
-        <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+        {composing && <form onSubmit={handleSubmit} className="mt-4 space-y-4">
 
           <div>
             <label htmlFor="post-type" className="mb-1 block text-sm font-medium text-slate-700">
@@ -170,7 +174,8 @@ function SharePage() {
               {submitting ? 'Submitting...' : 'Publish post'}
             </button>
           </div>
-        </form>
+        </form>}
+        {success && !composing && <p role="status" className="mt-3 text-sm text-[#356047]">Your post was submitted for moderation.</p>}
       </div>
 
       {/* Posts feed */}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { searchExplore } from '../../services/auth'
 
 const filters = [
@@ -24,7 +24,11 @@ function formatDate(value) {
 
 function ExplorePage() {
   const navigate = useNavigate()
-  const [query, setQuery] = useState('')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const query = searchParams.get('q') || ''
+  function setQuery(value) {
+    setSearchParams(value ? { q: value } : {}, { replace: true })
+  }
   const [filter, setFilter] = useState('all')
   const [results, setResults] = useState([])
   const [loading, setLoading] = useState(true)
