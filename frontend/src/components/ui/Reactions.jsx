@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react'
 import { communityRequest } from '../../services/community'
 
 const values = ['helpful', 'like', 'insightful']
+function normalizeReactions(data) {
+  return { counts: data?.counts || {}, mine: data?.mine || null }
+}
 export default function Reactions({ kind, id }) {
   const [state, setState] = useState({ counts: {}, mine: null })
   const [busy, setBusy] = useState(false)
@@ -10,14 +13,14 @@ export default function Reactions({ kind, id }) {
   useEffect(() => {
     let active = true
     communityRequest('reactions/?' + new URLSearchParams({ kind, object_id: id }))
-      .then(data => { if (active) setState(data) }).catch(() => {})
+      .then(data => { if (active) setState(normalizeReactions(data)) }).catch(() => {})
     return () => { active = false }
   }, [kind, id])
   async function react(value) {
     setBusy(true); setError('')
     try {
       await communityRequest('reactions/', 'POST', { kind, object_id: id, value: state.mine === value ? null : value })
-      setState(await communityRequest('reactions/?' + query))
+      setState(normalizeReactions(await communityRequest('reactions/?' + query)))
     } catch { setError('Could not update reaction.') }
     finally { setBusy(false) }
   }

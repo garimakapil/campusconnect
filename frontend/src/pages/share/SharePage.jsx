@@ -1,3 +1,5 @@
+import CommunityHeader from '../../components/ui/CommunityHeader'
+import CommunityAuthor from '../../components/ui/CommunityAuthor'
 
 import { useCallback, useEffect, useState } from 'react'
 import { useLocation, useOutletContext, useSearchParams } from 'react-router-dom'
@@ -21,6 +23,7 @@ function SharePage() {
   const location = useLocation()
   const [searchParams] = useSearchParams()
   const [posts, setPosts] = useState([])
+  const [category, setCategory] = useState('all')
   const [composing, setComposing] = useState(() => searchParams.get('compose') === '1')
   const [postType, setPostType] = useState('experience')
   const [title, setTitle] = useState('')
@@ -95,21 +98,9 @@ function SharePage() {
   return (
     <div className="mx-auto max-w-4xl space-y-6">
 
-      {/* Page heading */}
-      <div>
-        <p className="page-eyebrow">CampusConnect / Share</p>
-        <h1 className="page-title">Share with your community</h1>
-        <p className="page-description">
-          Share your experiences, knowledge, achievements and resources
-          with your college community.
-        </p>
-      </div>
+      <CommunityHeader kind="share" title="Share with your community" description="Ideas, experiences and conversations from across campus." action="Create a post" expanded={composing} onAction={() => setComposing(!composing)} />
 
-      {/* Create post */}
-      <div className="surface-card p-5 sm:p-6">
-        <button type="button" aria-expanded={composing} onClick={() => setComposing(!composing)} className="text-link flex w-full items-center justify-between text-left font-semibold">
-          {composing ? 'Close composer' : 'Create a post'} <span aria-hidden="true">{composing ? '−' : '+'}</span>
-        </button>
+      <div className={composing ? "surface-card p-5 sm:p-6" : "hidden"}>
 
         {composing && <form onSubmit={handleSubmit} className="mt-4 space-y-4">
 
@@ -185,20 +176,23 @@ function SharePage() {
             </button>
           </div>
         </form>}
-        {success && !composing && <p role="status" className="text-link mt-3">Your post was submitted for moderation.</p>}
       </div>
 
+      {success && <p role="status" className="storage-note">Your post was submitted for moderation.</p>}
       {/* Posts feed */}
       <div>
-        <h2 className="mb-4 text-lg font-semibold text-gray-900">
+        <h2 className="feed-heading mb-4">
           Community posts
         </h2>
 
+        <div className="community-filters" role="group" aria-label="Filter community posts">
+          {[{ value: 'all', label: 'All posts' }, ...postTypes].map(type => <button key={type.value} type="button" aria-pressed={category === type.value} onClick={() => setCategory(type.value)}>{type.label}</button>)}
+        </div>
         {loading ? (
           <p className="py-8 text-center text-sm text-gray-500">
             Loading posts...
           </p>
-        ) : posts.length === 0 ? (
+        ) : posts.filter(post => category === 'all' || post.post_type === category).length === 0 ? (
           <div className="rounded-xl border border-gray-200 bg-white p-8 text-center">
             <h3 className="font-medium text-gray-800">
               No posts yet
@@ -208,14 +202,14 @@ function SharePage() {
             </p>
           </div>
         ) : (
-          <div className="space-y-4">
-            {posts.map((post) => (
+          <div className="community-stream">
+            {posts.filter(post => category === 'all' || post.post_type === category).map((post) => (
               <article
                 key={post.id}
                 id={'post-' + post.id}
-                className="surface-card p-5"
+                className="surface-card editorial-card community-entry share-entry"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="entry-topline">
                   <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700">
                     {postTypes.find((type) => type.value === post.post_type)?.label
                       || post.post_type}
@@ -237,9 +231,7 @@ function SharePage() {
                 </p>
 
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-3">
-                  <p className="text-sm font-medium text-gray-600">
-                    Shared by {post.author_name}
-                  </p>
+                  <CommunityAuthor name={post.author_name} prefix="Shared by" />
                   <SaveButton username={profile?.username} item={{ key: 'post:' + post.id, kind: 'Post', title: post.title || 'Community post', href: '/share#post-' + post.id }} />
                 </div>
                 <Reactions kind="post" id={post.id} />

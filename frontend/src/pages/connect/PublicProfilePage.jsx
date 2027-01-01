@@ -1,3 +1,4 @@
+import AppPageHeader from '../../components/ui/AppPageHeader'
 
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useOutletContext, useParams } from 'react-router-dom'
@@ -115,6 +116,7 @@ function PublicProfilePage() {
   return (
     <div className="mx-auto max-w-4xl space-y-5">
 
+      <AppPageHeader kind="connect" title={profile.username || "Member profile"} description="Community member profile" />
       {/* Profile header */}
       <section className="surface-card p-5 sm:p-7">
 
@@ -125,9 +127,9 @@ function PublicProfilePage() {
           </div>
 
           <div className="flex-1">
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            <h2 className="text-2xl font-bold tracking-tight text-slate-900">
               {profile.username}
-            </h1>
+            </h2>
 
             <p className="mt-1 text-sm font-medium capitalize text-blue-700">
               {profile.user_type}

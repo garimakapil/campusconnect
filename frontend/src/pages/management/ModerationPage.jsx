@@ -1,3 +1,4 @@
+import AppPageHeader from '../../components/ui/AppPageHeader'
 import { useCallback, useEffect, useState } from 'react'
 import { getModerationQueue, moderateItem } from '../../services/auth'
 import PosterPreview from '../../components/ui/PosterPreview'
@@ -67,17 +68,9 @@ function ModerationPage() {
 
   return (
     <section className="mx-auto max-w-6xl space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="page-eyebrow">Staff workspace</p>
-          <h1 className="page-title">Moderation and safety</h1>
-          <p className="page-description">Review pending community content and safety reports.</p>
-        </div>
-        <div className="surface-card min-w-36 px-5 py-3 text-right">
-          <p className="text-2xl font-bold tracking-tight text-slate-900">{totalPending}</p>
-          <p className="text-xs text-slate-500">items needing review</p>
-        </div>
-      </header>
+      <AppPageHeader kind="moderation" title="Moderation and safety" description="Review pending community content and safety reports.">
+        <span className="autosave-label">{totalPending} items needing review</span>
+      </AppPageHeader>
 
       {error && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</div>}
       {notice && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{notice}</div>}

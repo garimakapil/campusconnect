@@ -1,3 +1,5 @@
+import CommunityHeader from '../../components/ui/CommunityHeader'
+import CommunityAuthor from '../../components/ui/CommunityAuthor'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useLocation, useOutletContext } from 'react-router-dom'
@@ -131,21 +133,9 @@ function OpportunitiesPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-6">
 
-      {/* Heading */}
-      <div>
-        <p className="page-eyebrow">CampusConnect / Opportunities</p>
-        <h1 className="page-title">Find your next opportunity</h1>
-        <p className="page-description">
-          Discover jobs, internships, hackathons, scholarships and more.
-        </p>
-      </div>
+      <CommunityHeader kind="opportunities" title="Find your next opportunity" description="Explore openings, competitions and experiences shared by your community." action="Share an opportunity" expanded={composing} onAction={() => setComposing(!composing)} />
 
-      {/* Submission form */}
-      <div className="surface-card p-5 sm:p-6">
-        <button type="button" aria-expanded={composing} onClick={() => setComposing(!composing)} className="text-link flex w-full items-center justify-between text-left font-semibold">
-          {composing ? 'Close submission form' : 'Share an opportunity'} <span aria-hidden="true">{composing ? '−' : '+'}</span>
-        </button>
-        {success && !composing && <p role="status" className="text-link mt-3">Your opportunity was submitted for moderation.</p>}
+      <div className={composing ? "surface-card p-5 sm:p-6" : "hidden"}>
 
         {composing && <form onSubmit={handleSubmit} className="mt-4 space-y-4">
 
@@ -283,10 +273,11 @@ function OpportunitiesPage() {
         </form>}
       </div>
 
+      {success && <p role="status" className="storage-note">Your opportunity was submitted for moderation.</p>}
       {/* Opportunity feed */}
       <div>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold text-gray-900">
+          <h2 className="feed-heading">
             Explore opportunities
           </h2>
 
@@ -295,7 +286,7 @@ function OpportunitiesPage() {
             aria-label="Sort opportunities"
             value={sort}
             onChange={e => setSort(e.target.value)}
-            className="field-control w-auto"
+            className="filter-select"
           >
             <option value="recent">Most recent</option>
             <option value="deadline">Deadline first</option>
@@ -304,7 +295,7 @@ function OpportunitiesPage() {
             aria-label="Filter opportunities by category"
             value={selectedType}
             onChange={(e) => setSelectedType(e.target.value)}
-            className="field-control w-full sm:w-auto"
+            className="filter-select"
           >
             <option value="all">All categories</option>
             {opportunityTypes.map((item) => (
@@ -340,14 +331,14 @@ function OpportunitiesPage() {
             </p>
           </div>
         ) : (
-          <div className="space-y-4">
+          <div className="opportunity-grid">
             {filteredOpportunities.map((item) => (
               <article
                 key={item.id}
                 id={'opportunity-' + item.id}
-                className="surface-card p-5"
+                className="surface-card editorial-card opportunity-card community-entry"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="entry-topline">
                   <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700">
                     {opportunityTypes.find(
                       (option) => option.value === item.opportunity_type
@@ -379,9 +370,7 @@ function OpportunitiesPage() {
                     <p className="text-xs text-slate-500">
                       Deadline: {formatDate(item.deadline)}
                     </p>
-                    <p className="text-xs text-slate-500">
-                      Shared by {item.author_name}
-                    </p>
+                    <CommunityAuthor name={item.author_name} prefix="Shared by" />
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">

@@ -1,4 +1,7 @@
 import { defineConfig, devices } from '@playwright/test'
+import { randomBytes } from 'node:crypto'
+
+process.env.CAMPUSCONNECT_QA_PASSWORD ||= randomBytes(32).toString('base64url')
 
 export default defineConfig({
   testDir: './e2e',

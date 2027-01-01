@@ -1,3 +1,5 @@
+import ProfileIdentity from '../../components/ui/ProfileIdentity'
+import CommunityHeader from '../../components/ui/CommunityHeader'
 
 import { useCallback, useEffect, useState } from 'react'
 
@@ -10,21 +12,16 @@ import {
   respondToConnectionRequest,
 } from '../../services/auth'
 import { useNavigate } from 'react-router-dom'
-
-const userTypes = [
-  { value: 'student', label: 'Students' },
-  { value: 'alumni', label: 'Alumni' },
-  { value: 'faculty', label: 'Faculty' },
-]
+import Icon from '../../components/ui/Icon'
 
 function ConnectPage() {
   const [people, setPeople] = useState([])
   const [requests, setRequests] = useState([])
 
   const [search, setSearch] = useState('')
-  const [userType, setUserType] = useState('')
-  const [department, setDepartment] = useState('')
-  const [graduationYear, setGraduationYear] = useState('')
+  const userType = ''
+  const department = ''
+  const graduationYear = ''
 
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -68,24 +65,22 @@ function ConnectPage() {
     return () => window.clearTimeout(timer)
   }, [loadAll])
 
-  function handleSearch(e) {
-    e.preventDefault()
-
-    loadAll({
-      search: search.trim(),
-      user_type: userType,
-      department: department.trim(),
-      graduation_year: graduationYear,
-    })
-  }
-
-  function clearFilters() {
-    setSearch('')
-    setUserType('')
-    setDepartment('')
-    setGraduationYear('')
-    loadAll()
-  }
+  useEffect(() => {
+    let active = true
+    const timer = window.setTimeout(async () => {
+      setLoading(true)
+      setError('')
+      try {
+        const data = await getPeople({ search: search.trim() })
+        if (active) setPeople(data)
+      } catch {
+        if (active) setError('Unable to load people.')
+      } finally {
+        if (active) setLoading(false)
+      }
+    }, 250)
+    return () => { active = false; window.clearTimeout(timer) }
+  }, [search])
 
   async function handleFollow(person) {
     setActionLoading(person.user_id)
@@ -184,13 +179,7 @@ function ConnectPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-6">
 
-      <div>
-        <p className="page-eyebrow">CampusConnect / Connect</p>
-        <h1 className="page-title">Find your people</h1>
-        <p className="page-description">
-          Discover and connect with students, alumni and faculty.
-        </p>
-      </div>
+      <CommunityHeader kind="people" title="Find your people" description="Discover and connect with students, alumni and faculty." />
 
       {message && (
         <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
@@ -253,79 +242,17 @@ function ConnectPage() {
         </section>
       )}
 
-      {/* Search and filters */}
-      <section className="surface-card p-5 sm:p-6">
-        <form onSubmit={handleSearch} className="space-y-4">
-
-          <input
-            aria-label="Search people"
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by name, skills, company or job title..."
-            className="field-control"
-          />
-
-          <div className="grid gap-4 sm:grid-cols-3">
-
-            <select
-              aria-label="Filter by account type"
-              value={userType}
-              onChange={(e) => setUserType(e.target.value)}
-              className="field-control"
-            >
-              <option value="">All people</option>
-              {userTypes.map((type) => (
-                <option key={type.value} value={type.value}>
-                  {type.label}
-                </option>
-              ))}
-            </select>
-
-            <input
-              aria-label="Filter by department"
-              type="text"
-              value={department}
-              onChange={(e) => setDepartment(e.target.value)}
-              placeholder="Department"
-              className="field-control"
-            />
-
-            <input
-              aria-label="Filter by graduation year"
-              type="number"
-              value={graduationYear}
-              onChange={(e) => setGraduationYear(e.target.value)}
-              placeholder="Graduation year"
-              className="field-control"
-            />
-
-          </div>
-
-          <div className="flex flex-wrap gap-3">
-            <button
-              type="submit"
-              disabled={loading}
-              className="btn-primary"
-            >
-              Search
-            </button>
-
-            <button
-              type="button"
-              onClick={clearFilters}
-              className="btn-secondary"
-            >
-              Clear filters
-            </button>
-          </div>
-        </form>
-      </section>
+      <div className="connect-search">
+        <Icon name="explore" />
+        <input type="search" aria-label="Search people" value={search}
+          onChange={e => setSearch(e.target.value)}
+          placeholder="Search by name, skills, company or job title" />
+      </div>
 
       {/* People directory */}
       <section>
         <h2 className="mb-4 text-lg font-semibold text-gray-900">
-          People in your community ({people.length})
+          People directory <span className="directory-count">{people.length}</span>
         </h2>
 
         {loading ? (
@@ -342,7 +269,7 @@ function ConnectPage() {
             </p>
           </div>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="directory-grid">
 
             {people.map((person) => {
               const connectionLabel = getConnectionLabel(
@@ -350,74 +277,14 @@ function ConnectPage() {
               )
 
               return (
-                <article
-                  key={person.id}
-                  className="surface-card p-5"
-                >
-                  <div className="flex items-start gap-3">
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-blue-100 text-lg font-semibold uppercase text-blue-700">
-                      {person.username?.charAt(0) || '?'}
-                    </div>
-
-                    <div className="min-w-0">
-                      <button type="button" onClick={() => navigate(`/connect/people/${person.user_id}`)} className="text-left font-semibold text-slate-900 hover:text-blue-700 hover:underline focus-visible:underline">
-                        {person.username}
-                      </button>
-
-                      <p className="text-xs capitalize text-blue-700">
-                        {person.user_type}
-                      </p>
-
-                      <p className="text-xs font-medium text-emerald-700">
-                        ✓ Verified account
-                      </p>
-                    </div>
-                  </div>
-
-                  {person.bio && (
-                    <p className="mt-4 line-clamp-3 text-sm leading-6 text-gray-600">
-                      {person.bio}
-                    </p>
-                  )}
-
-                  <div className="mt-4 space-y-2 border-t border-gray-100 pt-3">
-                    {person.department && (
-                      <p className="text-sm text-gray-600">
-                        Department: {person.department}
-                      </p>
-                    )}
-
-                    {person.graduation_year && (
-                      <p className="text-sm text-gray-600">
-                        Graduation: {person.graduation_year}
-                      </p>
-                    )}
-
-                    {person.company && (
-                      <p className="text-sm text-gray-600">
-                        Company: {person.company}
-                      </p>
-                    )}
-
-                    {person.job_title && (
-                      <p className="text-sm text-gray-600">
-                        Role: {person.job_title}
-                      </p>
-                    )}
-
-                    {person.skills && (
-                      <p className="text-sm text-gray-600">
-                        Skills: {person.skills}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="mt-5 flex flex-wrap gap-2 border-t border-gray-100 pt-4">
+                <article key={person.id || person.user_id} className="people-card directory-card">
+                  <ProfileIdentity person={person} onOpen={() => navigate(`/connect/people/${person.user_id}`)} />
+                  <div className="directory-card__actions">
 
                     <button
                       onClick={() => handleFollow(person)}
                       disabled={actionLoading === person.user_id}
-                      className="btn-secondary min-h-10 px-3 py-2 text-xs disabled:opacity-50"
+                      className="directory-action disabled:opacity-50"
                     >
                       {person.is_following ? 'Unfollow' : 'Follow'}
                     </button>
@@ -433,7 +300,7 @@ function ConnectPage() {
                           actionLoading === person.user_id ||
                           person.connection_status !== null
                         }
-                        className="btn-primary min-h-10 px-3 py-2 text-xs disabled:opacity-50"
+                        className="directory-action directory-action--primary disabled:opacity-50"
                       >
                         {connectionLabel}
                       </button>

@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 
-const password = 'CampusQA-test-only-42'
+const password = process.env.CAMPUSCONNECT_QA_PASSWORD
 const api = 'http://127.0.0.1:8009/api/v1'
 
 async function login(page, username) {
@@ -13,7 +13,7 @@ async function login(page, username) {
   ])
   await page.waitForURL('http://127.0.0.1:5178/')
   if ((await claim.json()).poster) await expect(page.getByRole('dialog')).toBeVisible()
-  await expect(page.getByRole('heading', { name: /Welcome back/ })).toBeVisible()
+  await expect(page.getByRole('group', { name: 'Filter feed' })).toBeVisible()
 }
 
 async function closePoster(page) {
@@ -33,12 +33,12 @@ test('authentication, latest poster once, navigation and saved items', async ({ 
   await page.getByRole('button', { name: 'Dismiss' }).click()
   await page.screenshot({ path: testInfo.outputPath('dashboard-desktop.png'), fullPage: true })
   await page.reload()
-  await expect(page.getByRole('heading', { name: /Welcome back/ })).toBeVisible()
+  await expect(page.getByRole('group', { name: 'Filter feed' })).toBeVisible()
   await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Opportunities' }).click()
   const card = page.locator('article').filter({ hasText: 'Campus Hackathon QA' })
   await expect(card).toBeVisible()
   await card.getByRole('button', { name: 'Save' }).click()
-  await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Saved items' }).click()
+  await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Saved', exact: true }).click()
   await expect(page.getByText('Campus Hackathon QA')).toBeVisible()
 })
 
@@ -93,8 +93,8 @@ test('moderation, settings and responsive navigation', async ({ page, browser })
   await item.getByRole('button', { name: /Approve/i }).click()
   await expect(staff.getByText('Item approved and published.')).toBeVisible()
   await page.goto('/settings')
-  await page.getByLabel('Appearance').selectOption('dark')
-  await page.getByRole('button', { name: 'Save preferences' }).click()
+  await page.getByRole('switch', { name: /Dark mode/ }).check()
+  await expect(page.getByText('Changes saved.')).toBeVisible()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   await page.setViewportSize({ width: 390, height: 844 })
   await page.getByRole('navigation', { name: 'Mobile navigation' }).getByRole('button', { name: 'More' }).click()
@@ -114,12 +114,13 @@ test('direct messages, profile editing and community interactions', async ({ pag
   await login(alumni, 'qa_alumni')
   await closePoster(alumni)
   await page.goto('/messages')
-  await page.getByRole('button', { name: 'New message' }).click()
-  await page.getByRole('dialog').getByRole('button', { name: /qa_alumni/ }).click()
+  await page.getByLabel('Search conversations').fill('qa_alumni')
+  await page.getByRole('button', { name: /qa_alumni/ }).first().click()
   await page.getByLabel('Write a message').fill(message)
   await page.getByRole('button', { name: 'Send', exact: true }).click()
   await expect(page.locator('p').filter({ hasText: message })).toBeVisible()
   await alumni.goto('/messages')
+  await alumni.getByRole('button', { name: /qa_student/ }).first().click()
   await expect(alumni.locator('p').filter({ hasText: message })).toBeVisible()
   await alumni.getByLabel('Write a message').fill(reply)
   await alumni.getByRole('button', { name: 'Send', exact: true }).click()

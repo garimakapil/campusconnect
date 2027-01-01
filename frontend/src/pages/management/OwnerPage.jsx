@@ -1,3 +1,4 @@
+import AppPageHeader from '../../components/ui/AppPageHeader'
 import { useCallback, useEffect, useState } from 'react'
 import { getOwnerSummary, getOwnerUsers, updateOwnerUser } from '../../services/auth'
 
@@ -52,11 +53,7 @@ function OwnerPage() {
 
   return (
     <section className="mx-auto max-w-6xl space-y-6">
-      <header>
-        <p className="page-eyebrow">Owner workspace</p>
-        <h1 className="page-title">Owner controls</h1>
-        <p className="page-description">Manage account verification and access for CampusConnect.</p>
-      </header>
+      <AppPageHeader kind="owner" title="Owner controls" description="Manage account verification and access for CampusConnect." />
 
       {error && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</div>}
       {notice && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{notice}</div>}

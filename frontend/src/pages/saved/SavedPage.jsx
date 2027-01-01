@@ -1,3 +1,4 @@
+import AppPageHeader from '../../components/ui/AppPageHeader'
 import { useState } from 'react'
 import { Link, useOutletContext } from 'react-router-dom'
 import { setSavedItem, useReadingList } from '../../services/readingList'
@@ -13,8 +14,7 @@ export default function SavedPage() {
     catch { setError('Could not update the application stage.') }
   }
   return <div className="page-wrap space-y-6">
-    <header className="page-heading"><p className="page-eyebrow">Your workspace</p><h1 className="page-title">Saved for later</h1>
-      <p className="page-description">Your saved items and application stages follow your account across devices.</p></header>
+    <AppPageHeader kind="bookmark" title="Saved for later" description="Your saved items and application stages follow your account across devices." />
     {error && <p role="alert">{error}</p>}
     {!items.length && <div className="surface-card empty-panel"><h2>Nothing saved yet</h2><p>Save an activity or opportunity to find it here later.</p><Link to="/opportunities" className="btn-primary">Browse opportunities</Link></div>}
     <div className="grid gap-4 lg:grid-cols-2">{items.map(item => <article key={item.key} className="surface-card p-5">
