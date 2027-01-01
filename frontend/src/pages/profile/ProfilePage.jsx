@@ -5,7 +5,7 @@ import {
   updateMyProfile,
   logout,
 } from '../../services/auth'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useOutletContext } from 'react-router-dom'
 
 const initialProfile = {
   department: '',
@@ -85,6 +85,7 @@ const textAreas = [
 
 function ProfilePage() {
   const navigate = useNavigate()
+  const { setProfile: updateLayoutProfile } = useOutletContext() || {}
 
   const [profile, setProfile] = useState(initialProfile)
   const [savedProfile, setSavedProfile] = useState(initialProfile)
@@ -139,6 +140,7 @@ function ProfilePage() {
 
       setProfile(updatedProfile)
       setSavedProfile(updatedProfile)
+      updateLayoutProfile?.(updatedProfile)
       setEditing(false)
       setSuccess('Your profile has been updated successfully.')
     } catch (err) {
@@ -165,6 +167,10 @@ function ProfilePage() {
     logout()
     navigate('/login', { replace: true })
   }
+
+  const completionFields = ['department', 'bio', 'skills', 'interests', 'education', 'projects']
+  const completed = completionFields.filter(name => String(savedProfile[name] || '').trim()).length
+  const completion = Math.round(completed / completionFields.length * 100)
 
   const renderDetail = (label, value) => (
     <div className="py-3 border-b border-slate-100 last:border-0">
@@ -199,10 +205,10 @@ function ProfilePage() {
 
       {/* Profile Header */}
       <div className="surface-card overflow-hidden">
-        <div className="h-32 bg-gradient-to-r from-blue-700 to-indigo-600" />
+        <div className="profile-cover" aria-hidden="true"><span>✦</span><span>✧</span></div>
 
         <div className="px-6 pb-6">
-          <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 -mt-10">
+          <div className="relative z-10 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 -mt-10">
             <div className="h-20 w-20 rounded-2xl bg-white p-1 shadow-sm">
               <div className="flex h-full w-full items-center justify-center rounded-xl bg-blue-100 text-3xl font-bold text-blue-800">
                 {profile.username?.charAt(0)?.toUpperCase() || '•'}
@@ -249,6 +255,11 @@ function ProfilePage() {
             <p className="page-description">
               Build your CampusConnect identity and connect with your campus community.
             </p>
+            <div className="profile-progress">
+              <div className="flex flex-wrap items-center justify-between gap-2"><strong>Profile completion</strong><span>{completion}%</span></div>
+              <div className="progress-track" role="progressbar" aria-label="Profile completion" aria-valuenow={completion} aria-valuemin={0} aria-valuemax={100}><span style={{ width: completion + '%' }} /></div>
+              <p>{completion === 100 ? 'Your core profile details are complete.' : 'Add your bio, skills, interests and other core details to help people find you.'}</p>
+            </div>
             {/* Profile Statistics */}
 <div className="mt-6 grid grid-cols-3 gap-2 sm:gap-3">
 

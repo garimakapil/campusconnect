@@ -17,20 +17,21 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path, include
 from rest_framework_simplejwt.views import (
-    TokenObtainPairView,
     TokenRefreshView,
     TokenVerifyView,
 )
-from accounts.views import health_check
+from accounts.views import health_check, readiness_check
+from accounts.token_views import LoginView
 
 urlpatterns = [
     path('admin/', admin.site.urls),
 
     path('api/v1/health/', health_check),
+    path('api/v1/ready/', readiness_check),
 
     path('api/v1/profile/', include('campus_profiles.urls')),
 
-    path('api/v1/auth/login/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
+    path('api/v1/auth/login/', LoginView.as_view(), name='token_obtain_pair'),
     path('api/v1/auth/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
     path('api/v1/auth/verify/', TokenVerifyView.as_view(), name='token_verify'),
     path('api/v1/ask/', include('ask.urls')),
@@ -40,4 +41,5 @@ urlpatterns = [
     path('api/v1/notifications/', include('notifications.urls')),
     path('api/v1/explore/', include('explore.urls')),
     path('api/v1/management/', include('campus_management.urls')),
+    path('api/v1/community/', include('community.urls')),
 ]

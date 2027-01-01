@@ -12,6 +12,8 @@ class Notification(models.Model):
         ('answer_accepted', 'Answer accepted'),
         ('share', 'New post'),
         ('message', 'New message'),
+        ('mentorship', 'Mentorship update'),
+        ('deadline', 'Opportunity deadline'),
     ]
     recipient = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='notifications')
     actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name='notifications_triggered', null=True, blank=True)
