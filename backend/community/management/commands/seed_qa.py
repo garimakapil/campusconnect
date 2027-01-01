@@ -1,6 +1,7 @@
 """Create synthetic accounts in the isolated browser-test database only."""
 from datetime import timedelta
 from io import BytesIO
+import os
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -24,12 +25,15 @@ class Command(BaseCommand):
         db = settings.DATABASES['default']
         if not getattr(settings, 'QA_FIXTURES_ENABLED', False) or db['ENGINE'] != 'django.db.backends.sqlite3' or db['NAME'] == ':memory:':
             raise CommandError('Use config.test_settings with a dedicated CAMPUSCONNECT_TEST_SQLITE file.')
+        password = os.environ.get('CAMPUSCONNECT_QA_PASSWORD')
+        if not password:
+            raise CommandError('Set CAMPUSCONNECT_QA_PASSWORD for the isolated QA accounts.')
         users = {}
         for name, role in [('qa_student', 'student'), ('qa_alumni', 'alumni'), ('qa_faculty', 'faculty'), ('qa_staff', 'faculty')]:
             user, created = get_user_model().objects.get_or_create(username=name, defaults={
                 'email': name + '@example.test', 'user_type': role, 'verification_status': 'verified', 'is_staff': name == 'qa_staff'})
             if created:
-                user.set_password('CampusQA-test-only-42')
+                user.set_password(password)
                 user.save(update_fields=['password'])
             Profile.objects.get_or_create(user=user, defaults={'department': 'Computer Science', 'bio': 'Synthetic campus QA profile.', 'skills': 'Python, Design'})
             users[name] = user
