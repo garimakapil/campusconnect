@@ -214,9 +214,10 @@ STATIC_URL = 'static/'
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
+email_backend = os.getenv('EMAIL_BACKEND', 'django.core.mail.backends.smtp.EmailBackend' if APP_ENV == 'production' else 'django.core.mail.backends.console.EmailBackend')
 MAILERS = {
     'default': {
-        'BACKEND': os.getenv('EMAIL_BACKEND', 'django.core.mail.backends.console.EmailBackend'),
+        'BACKEND': email_backend,
         'OPTIONS': ({
             'host': os.getenv('EMAIL_HOST', ''),
             'port': int(os.getenv('EMAIL_PORT', '587')),
@@ -224,7 +225,7 @@ MAILERS = {
             'password': os.getenv('EMAIL_HOST_PASSWORD', ''),
             'use_tls': _env_bool('EMAIL_USE_TLS', True),
             'timeout': 20,
-        } if os.getenv('EMAIL_BACKEND') == 'django.core.mail.backends.smtp.EmailBackend' else {}),
+        } if email_backend == 'django.core.mail.backends.smtp.EmailBackend' else {}),
     },
 }
 
@@ -271,3 +272,4 @@ SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 SESSION_COOKIE_SECURE = APP_ENV != 'development'
 CSRF_COOKIE_SECURE = APP_ENV != 'development'
 SECURE_SSL_REDIRECT = APP_ENV != 'development' and _env_bool('SECURE_SSL_REDIRECT', True)
+SECURE_HSTS_SECONDS = int(os.getenv('SECURE_HSTS_SECONDS', '0')) if APP_ENV != 'development' else 0
