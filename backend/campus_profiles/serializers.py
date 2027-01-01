@@ -3,7 +3,41 @@ from .models import Profile, Follow, Connection
 from django.db.models import Q
 
 
+import base64
+import binascii
+import io
+from PIL import Image
+
+
+def validate_profile_image(value):
+    if not value:
+        return ''
+    if len(value) > 2_800_000:
+        raise serializers.ValidationError('Image must be under 2 MB.')
+    try:
+        header, encoded = value.split(',', 1)
+        formats = {'data:image/jpeg;base64': 'JPEG', 'data:image/png;base64': 'PNG', 'data:image/webp;base64': 'WEBP'}
+        if header not in formats:
+            raise ValueError()
+        raw = base64.b64decode(encoded, validate=True)
+        if len(raw) > 2 * 1024 * 1024:
+            raise ValueError()
+        with Image.open(io.BytesIO(raw)) as image:
+            if image.format != formats[header] or image.width * image.height > 20_000_000:
+                raise ValueError()
+            image.verify()
+    except (ValueError, OSError, binascii.Error, Image.DecompressionBombError):
+        raise serializers.ValidationError('Upload a valid JPEG, PNG or WebP image under 2 MB.')
+    return value
+
+
 class ProfileSerializer(serializers.ModelSerializer):
+    def validate_avatar_data(self, value):
+        return validate_profile_image(value)
+
+    def validate_cover_data(self, value):
+        return validate_profile_image(value)
+
     followers_count = serializers.SerializerMethodField()
     following_count = serializers.SerializerMethodField()
     connections_count = serializers.SerializerMethodField()
@@ -60,6 +94,8 @@ class PublicProfileSerializer(serializers.ModelSerializer):
             'batch_year',
             'graduation_year',
             'bio',
+            'avatar_data',
+            'cover_data',
             'skills',
             'interests',
             'education',
