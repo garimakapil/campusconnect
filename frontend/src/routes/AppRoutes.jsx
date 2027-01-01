@@ -14,7 +14,6 @@ import OpportunitiesPage from '../pages/opportunities/OpportunitiesPage'
 import ConnectPage from '../pages/connect/ConnectPage'
 import PublicProfilePage from '../pages/connect/PublicProfilePage'
 import MessagesPage from '../pages/messages/MessagesPage'
-import NotificationsPage from '../pages/notifications/NotificationsPage'
 import ExplorePage from '../pages/explore/ExplorePage'
 import ModerationPage from '../pages/management/ModerationPage'
 import OwnerPage from '../pages/management/OwnerPage'
@@ -37,7 +36,7 @@ function AppRoutes() {
           <Route path="/opportunities" element={<OpportunitiesPage />} />
           <Route path="/connect" element={<ConnectPage />} />
           <Route path="/messages" element={<MessagesPage />} />
-          <Route path="/notifications" element={<NotificationsPage />} />
+          <Route path="/notifications" element={<Navigate to="/" replace />} />
           <Route path="/explore" element={<ExplorePage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/moderation" element={<ManagementRoute role="staff"><ModerationPage /></ManagementRoute>} />

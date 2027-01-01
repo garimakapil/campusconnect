@@ -1,3 +1,5 @@
+import CommunityHeader from '../../components/ui/CommunityHeader'
+import CommunityAuthor from '../../components/ui/CommunityAuthor'
 
 import { useCallback, useEffect, useState } from 'react'
 import { getQuestions, createQuestion } from '../../services/auth'
@@ -87,24 +89,7 @@ function AskPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-6">
 
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <p className="page-eyebrow">CampusConnect / Ask</p>
-          <h1 className="page-title">
-            Ask the community
-          </h1>
-          <p className="page-description">
-            Have a question? Get guidance from students, alumni and faculty.
-          </p>
-        </div>
-
-        <button
-          onClick={() => setShowForm(!showForm)}
-          className="btn-primary"
-        >
-          {showForm ? 'Close form' : '+ Ask a question'}
-        </button>
-      </div>
+      <CommunityHeader kind="ask" title="Ask the community" description="Get guidance from students, alumni and faculty." action="Ask a question" expanded={showForm} onAction={() => setShowForm(!showForm)} />
 
       {notice && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{notice}</div>}
 
@@ -216,13 +201,6 @@ function AskPage() {
           <h2 className="text-xl font-bold text-slate-900">
             Community questions
           </h2>
-          <button
-            onClick={loadQuestions}
-            disabled={loading}
-            className="btn-secondary min-h-9 px-3 py-1.5 text-xs"
-          >
-            Refresh
-          </button>
         </div>
 
         {loading ? (
@@ -242,13 +220,13 @@ function AskPage() {
             </p>
           </div>
         ) : (
-          <div className="space-y-4">
+          <div className="community-stream">
             {questions.map((question) => (
               <article
                 key={question.id}
-                className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm"
+                className="surface-card editorial-card community-entry question-entry"
               >
-                <div className="flex items-center justify-between gap-3">
+                <div className="entry-topline">
                   <span className="text-xs font-semibold uppercase tracking-wide text-blue-600 bg-blue-50 px-3 py-1 rounded-full">
                     {question.category}
                   </span>
@@ -269,14 +247,7 @@ function AskPage() {
                 </p>
 
                 <div className="flex items-center justify-between mt-5 pt-4 border-t border-slate-100">
-                  <span className="text-sm text-slate-500">
-                    Asked by {question.author_name}
-                  </span>
-                  {question.tags && (
-                    <span className="text-xs text-slate-500">
-                      #{question.tags}
-                    </span>
-                  )}
+                  <CommunityAuthor name={question.author_name} prefix="Asked by" />
                 </div>
               </article>
             ))}

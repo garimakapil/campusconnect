@@ -1,4 +1,5 @@
 
+import AppPageHeader from '../../components/ui/AppPageHeader'
 import { useCallback, useEffect, useState } from 'react'
 import Reactions from '../../components/ui/Reactions'
 import Votes from '../../components/ui/Votes'
@@ -148,6 +149,7 @@ function QuestionDetailPage() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
+      <AppPageHeader kind="ask" title="Question discussion" description="Read the question and exchange guidance with the community." />
       <Link
         to="/ask"
         className="inline-flex items-center gap-2 text-sm font-semibold text-blue-700 hover:text-blue-900"

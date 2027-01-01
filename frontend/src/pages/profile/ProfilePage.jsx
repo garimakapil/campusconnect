@@ -1,3 +1,4 @@
+import ProfileImageControl from '../../components/ui/ProfileImageControl'
 
 import { useEffect, useState } from 'react'
 import {
@@ -52,11 +53,6 @@ const fields = [
 
 const textAreas = [
   {
-    name: 'bio',
-    label: 'About Me',
-    placeholder: 'Tell the community about yourself...',
-  },
-  {
     name: 'skills',
     label: 'Skills',
     placeholder: 'e.g. Python, React, Machine Learning...',
@@ -94,6 +90,8 @@ function ProfilePage() {
   const [editing, setEditing] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
+  const [editingBio, setEditingBio] = useState(false)
+  const [bioDraft, setBioDraft] = useState('')
 
   useEffect(() => {
     async function loadProfile() {
@@ -130,7 +128,7 @@ function ProfilePage() {
 
     try {
       const data = await updateMyProfile({
-        ...profile,
+        ...Object.fromEntries(Object.keys(initialProfile).map(key => [key, profile[key]])),
         graduation_year: profile.graduation_year
           ? Number(profile.graduation_year)
           : null,
@@ -150,10 +148,30 @@ function ProfilePage() {
     }
   }
 
+  async function saveBio() {
+    setSaving(true); setError('')
+    try {
+      const data = await updateMyProfile({ bio: bioDraft })
+      setProfile(previous => ({ ...previous, bio: data.bio }))
+      setSavedProfile(previous => ({ ...previous, bio: data.bio }))
+      updateLayoutProfile?.(previous => ({ ...previous, bio: data.bio }))
+      setEditingBio(false)
+    } catch (err) { setError(err.message || 'Unable to save bio.') }
+    finally { setSaving(false) }
+  }
+
   const handleCancel = () => {
     setProfile(savedProfile)
     setEditing(false)
     setError('')
+  }
+
+  async function saveImage(field, value) {
+    const data = await updateMyProfile({ [field]: value })
+    if (data[field] !== value) throw new Error('Image storage is unavailable. The backend update is required.')
+    setProfile(previous => ({ ...previous, [field]: data[field] }))
+    setSavedProfile(previous => ({ ...previous, [field]: data[field] }))
+    updateLayoutProfile?.(previous => ({ ...previous, [field]: data[field] }))
   }
 
   const handleEdit = () => {
@@ -205,15 +223,20 @@ function ProfilePage() {
 
       {/* Profile Header */}
       <div className="surface-card overflow-hidden">
-        <div className="profile-cover" aria-hidden="true"><span>✦</span><span>✧</span></div>
+        <ProfileImageControl field="cover_data" value={profile.cover_data} onSave={saveImage}>
+          <span className="account-cover profile-image-cover" style={profile.cover_data ? { backgroundImage: `url("${profile.cover_data}")` } : undefined} />
+        </ProfileImageControl>
 
         <div className="px-6 pb-6">
           <div className="relative z-10 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 -mt-10">
-            <div className="h-20 w-20 rounded-2xl bg-white p-1 shadow-sm">
+            <ProfileImageControl field="avatar_data" value={profile.avatar_data} onSave={saveImage}>
+            <span className="profile-image-avatar h-20 w-20 rounded-2xl bg-white p-1 shadow-sm">
+              {profile.avatar_data ? <img src={profile.avatar_data} alt="Your profile" /> :
               <div className="flex h-full w-full items-center justify-center rounded-xl bg-blue-100 text-3xl font-bold text-blue-800">
                 {profile.username?.charAt(0)?.toUpperCase() || '•'}
-              </div>
-            </div>
+              </div>}
+            </span>
+            </ProfileImageControl>
 
             <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
               {!editing ? (
@@ -249,17 +272,14 @@ function ProfilePage() {
           </div>
 
           <div className="mt-4">
-            <h1 className="page-title">
-              My Profile
-            </h1>
-            <p className="page-description">
-              Build your CampusConnect identity and connect with your campus community.
-            </p>
-            <div className="profile-progress">
-              <div className="flex flex-wrap items-center justify-between gap-2"><strong>Profile completion</strong><span>{completion}%</span></div>
-              <div className="progress-track" role="progressbar" aria-label="Profile completion" aria-valuenow={completion} aria-valuemin={0} aria-valuemax={100}><span style={{ width: completion + '%' }} /></div>
-              <p>{completion === 100 ? 'Your core profile details are complete.' : 'Add your bio, skills, interests and other core details to help people find you.'}</p>
-            </div>
+            <h2 className="page-title">{profile.username}</h2>
+            <p className="page-description">{profile.bio || 'Add a bio to introduce yourself.'}</p>
+            {editingBio ? <div className="profile-bio-editor">
+              <label htmlFor="profile-bio">Bio</label>
+              <textarea id="profile-bio" className="field-control" rows={4} value={bioDraft} onChange={e => setBioDraft(e.target.value)} />
+              <div className="flex gap-2"><button type="button" className="btn-primary" disabled={saving} onClick={saveBio}>Save bio</button>
+                <button type="button" className="btn-secondary" onClick={() => setEditingBio(false)}>Cancel</button></div>
+            </div> : <button type="button" className="profile-bio-button" onClick={() => { setBioDraft(profile.bio || ''); setEditingBio(true) }}>{profile.bio ? 'Edit bio' : 'Add bio'}</button>}
             {/* Profile Statistics */}
 <div className="mt-6 grid grid-cols-3 gap-2 sm:gap-3">
 
@@ -316,6 +336,13 @@ function ProfilePage() {
         </div>
       )}
 
+      <section className="surface-card profile-progress-panel">
+        <div className="profile-progress">
+          <div className="flex flex-wrap items-center justify-between gap-2"><strong>Profile completion</strong><span>{completion}%</span></div>
+          <div className="progress-track" role="progressbar" aria-label="Profile completion" aria-valuenow={completion} aria-valuemin={0} aria-valuemax={100}><span style={{ width: completion + '%' }} /></div>
+          <p>{completion === 100 ? 'Your core profile details are complete.' : 'Add your bio, skills, interests and other core details to help people find you.'}</p>
+        </div>
+      </section>
       {editing ? (
         /* Edit Profile Form */
         <form
@@ -358,10 +385,6 @@ function ProfilePage() {
           </div>
 
           <div className="border-t border-slate-200 pt-6 space-y-5">
-            <h3 className="font-semibold text-slate-800">
-              About You
-            </h3>
-
             {textAreas.map((field) => (
               <div key={field.name}>
                 <label htmlFor={`profile-${field.name}`} className="mb-2 block text-sm font-medium text-slate-700">
@@ -407,7 +430,6 @@ function ProfilePage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {renderSection('About Me', 'bio')}
             {renderSection('Skills', 'skills')}
             {renderSection('Interests', 'interests')}
             {renderSection('Education', 'education')}

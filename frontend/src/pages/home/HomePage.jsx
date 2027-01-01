@@ -1,101 +1,93 @@
 import { useEffect, useState } from 'react'
 import { Link, useOutletContext } from 'react-router-dom'
-import { getQuestions, getPosts, getOpportunities, getPeople, getUnreadNotificationCount } from '../../services/auth'
+import { getQuestions, getPosts, getOpportunities, getPeople } from '../../services/auth'
 import Icon from '../../components/ui/Icon'
-import { CampusArt } from '../../components/ui/CampusArt'
 import SaveButton from '../../components/ui/SaveButton'
 
-const list = data => Array.isArray(data) ? data : data?.results || []
-const dateValue = value => value ? new Date(value).getTime() || 0 : 0
-const formatDate = value => dateValue(value) ? new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(new Date(value)) : ''
-const filters = ['All activity', 'Questions', 'Posts']
-const profileTerms = profile => [profile?.department, profile?.skills, profile?.interests]
-  .filter(Boolean).flatMap(value => String(value).toLowerCase().split(/[,;|]/))
-  .map(value => value.trim()).filter(value => value.length >= 4)
-const matchScore = (item, terms) => {
-  const text = [item.title, item.description, item.department, item.skills, item.interests, item.organization].filter(Boolean).join(' ').toLowerCase()
-  return terms.filter(term => text.includes(term)).length
+const tabs = ['For you', 'Questions', 'Posts']
+const list = value => Array.isArray(value) ? value : value?.results || []
+const timestamp = value => new Date(value).getTime() || 0
+function dateLabel(value) {
+  return timestamp(value) ? new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(new Date(value)) : ''
 }
-
+function Avatar({ name, size = '' }) {
+  const initial = (name || 'Member').trim()[0]?.toUpperCase() || 'M'
+  const tone = (initial.charCodeAt(0) % 4) + 1
+  return <span aria-hidden="true" className={`feed-avatar tone-${tone} ${size}`}>{initial}</span>
+}
+function FeedItem({ item, username }) {
+  const author = item.is_anonymous ? 'Anonymous' : item.author_name || 'Campus member'
+  return <article className="feed-item">
+    <div className="feed-author"><Avatar name={author} /><div><strong>{author}</strong><p>{item.kind} <span aria-hidden="true">·</span> {dateLabel(item.created_at)}</p></div><span className="feed-kind">{item.kind}</span></div>
+    <Link to={item.href} className="feed-item-title">{item.title || 'Community post'}</Link>
+    <p className="feed-item-body">{item.description || item.content}</p>
+    <div className="feed-item-actions"><Link to={item.href} className="feed-action"><Icon name={item.kind === 'Question' ? 'ask' : 'share'} size={17} /> {item.kind === 'Question' ? 'View question' : 'View post'}</Link>
+      <SaveButton username={username} item={{ key: item.kind.toLowerCase() + ':' + item.id, kind: item.kind, title: item.title || 'Community post', href: item.href }} />
+    </div>
+  </article>
+}
 export default function HomePage() {
   const { profile } = useOutletContext() || {}
-  const [data, setData] = useState({ activity: null, upcoming: null, people: null, unread: null })
-  const [partial, setPartial] = useState(false)
-  const [filter, setFilter] = useState('All activity')
+  const [feed, setFeed] = useState(null)
+  const [opportunities, setOpportunities] = useState(null)
+  const [people, setPeople] = useState(null)
+  const [failed, setFailed] = useState(false)
+  const [tab, setTab] = useState('For you')
   useEffect(() => {
-    let alive = true
-    const update = values => { if (alive) setData(previous => ({ ...previous, ...values })) }
-    const failed = values => { if (alive) setPartial(true); update(values) }
+    let active = true
+    const fail = () => { if (active) setFailed(true) }
     Promise.allSettled([getQuestions(), getPosts()]).then(results => {
-      if (!alive) return
-      const [questions, posts] = results.map(result => result.status === 'fulfilled' ? result.value : null)
-      if (results.some(result => result.status === 'rejected')) setPartial(true)
-      update({ activity: [
-        ...list(questions).map(item => ({ ...item, kind: 'Question', href: '/ask/questions/' + item.id })),
-        ...list(posts).map(item => ({ ...item, kind: 'Post', href: '/share#post-' + item.id })),
-      ].sort((a, b) => dateValue(b.created_at) - dateValue(a.created_at)).slice(0, 20) })
+      if (!active) return
+      if (results.some(result => result.status === 'rejected')) fail()
+      const [questions, posts] = results.map(result => result.status === 'fulfilled' ? list(result.value) : [])
+      setFeed([
+        ...questions.map(item => ({ ...item, kind: 'Question', href: '/ask/questions/' + item.id })),
+        ...posts.map(item => ({ ...item, kind: 'Post', href: '/share#post-' + item.id })),
+      ].sort((a, b) => timestamp(b.created_at) - timestamp(a.created_at)))
     })
-    getOpportunities().then(opportunities => {
-      const upcoming = list(opportunities).filter(item => dateValue(item.deadline) >= new Date().setHours(0, 0, 0, 0)).sort((a, b) => dateValue(a.deadline) - dateValue(b.deadline))
-      update({ upcoming })
-    }).catch(() => failed({ upcoming: [] }))
-    getPeople().then(people => update({ people: list(people) })).catch(() => failed({ people: [] }))
-    getUnreadNotificationCount().then(unread => update({ unread: unread?.count ?? null })).catch(() => failed({ unread: null }))
-    return () => { alive = false }
+    getOpportunities().then(data => { if (active) setOpportunities(list(data).filter(item => timestamp(item.deadline) >= new Date().setHours(0, 0, 0, 0)).sort((a, b) => timestamp(a.deadline) - timestamp(b.deadline)).slice(0, 3)) }).catch(() => { fail(); if (active) setOpportunities([]) })
+    getPeople().then(data => { if (active) setPeople(list(data).slice(0, 3)) }).catch(() => { fail(); if (active) setPeople([]) })
+    return () => { active = false }
   }, [])
-  const activity = data.activity?.filter(item => filter === 'All activity' || (filter === 'Questions' ? item.kind === 'Question' : item.kind === 'Post')).slice(0, 8)
-  const terms = profileTerms(profile)
-  const recommended = data.upcoming?.filter(item => matchScore(item, terms) > 0)
-    .sort((a, b) => matchScore(b, terms) - matchScore(a, terms) || dateValue(a.deadline) - dateValue(b.deadline)).slice(0, 3)
-  const people = data.people ? [...data.people].sort((a, b) => matchScore(b, terms) - matchScore(a, terms)).slice(0, 3) : null
-  return <div className="page-wrap dashboard space-y-7">
-    <header className="welcome-hero">
-      <div className="welcome-copy">
-        <p className="hero-eyebrow"><span /> Campus dashboard</p>
-        <h1>Welcome back{profile?.username ? ', ' + profile.username : ''}<span className="hero-period">.</span></h1>
-        <p className="hero-description">Your campus conversations, connections and opportunities, all in one place.</p>
-        <div className="mt-5 flex flex-wrap gap-2">
-          <Link to="/ask?compose=1" className="hero-primary"><Icon name="ask" size={18} /> Ask a question</Link>
-          <Link to="/share?compose=1" className="hero-secondary"><Icon name="share" size={18} /> Share a post</Link>
-          <Link to="/connect" className="hero-secondary"><Icon name="connect" size={18} /> Find people</Link>
+  const visible = feed?.filter(item => tab === 'For you' || (tab === 'Questions' ? item.kind === 'Question' : item.kind === 'Post')).slice(0, 20)
+  return <div className="social-home">
+    <aside className="home-profile-rail" aria-label="Your profile">
+      <section className="home-profile-card">
+        <div className="home-profile-cover" aria-hidden="true" />
+        <div className="home-profile-info">
+          <Avatar name={profile?.username} />
+          <Link to="/profile" className="home-profile-name">{profile?.username || 'My profile'}</Link>
+          <p>{[profile?.job_title, profile?.company].filter(Boolean).join(' at ') || profile?.department || profile?.user_type || 'Campus member'}</p>
         </div>
-      </div>
-      <CampusArt className="hero-art" />
-    </header>
-    {partial && <p role="status" className="storage-note">Some sections could not be loaded. Refresh the page to try again.</p>}
-    <div className="dashboard-grid">
-      <section className="min-w-0 space-y-4" aria-labelledby="activity-title">
-        <div className="section-heading"><div><p className="page-eyebrow">Community</p><h2 id="activity-title">Recent activity</h2></div><Link to="/explore" className="text-link">Explore all <span aria-hidden="true">↗</span></Link></div>
-        <div className="filter-tabs" role="group" aria-label="Filter activity">{filters.map(value => <button key={value} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)}>{value}</button>)}</div>
-        {!activity ? <p role="status" className="surface-card p-6">Loading activity…</p> : !activity.length ? <div className="surface-card empty-panel"><h3>No activity here yet</h3><Link className="text-link" to="/ask">Browse questions</Link></div> : activity.map(item => <article key={item.kind + item.id} className="surface-card activity-card">
-          <div className="flex items-center gap-3">
-            <span className={'activity-icon ' + (item.kind === 'Post' ? 'post-icon' : '')}><Icon name={item.kind === 'Question' ? 'ask' : 'share'} /></span>
-            <div className="min-w-0"><p className="font-semibold text-ink">{item.is_anonymous ? 'Anonymous' : item.author_name || 'Campus member'}</p>
-              <p className="meta-text">{item.kind} · {formatDate(item.created_at)}</p></div>
-          </div>
-          <Link to={item.href} className="activity-title">{item.title || 'Community post'}</Link>
-          <p className="activity-description">{item.description || item.content}</p>
-          <div className="activity-footer"><Link to={item.href} className="text-link">{item.kind === 'Question' ? 'View question' : 'View posts'} →</Link>
-            <SaveButton username={profile?.username} item={{ key: item.kind.toLowerCase() + ':' + item.id, kind: item.kind, title: item.title || 'Community post', href: item.href }} /></div>
-        </article>)}
+        <div className="home-profile-stats">
+          {[['Connections', profile?.connections_count], ['Followers', profile?.followers_count]].map(([label, count]) =>
+            <Link key={label} to="/profile"><span>{label}</span><strong>{count ?? '—'}</strong></Link>)}
+        </div>
+        <Link className="home-profile-link" to="/profile">View your profile</Link>
       </section>
-      <aside className="space-y-4">
-        <section className="surface-card side-card"><div className="side-heading"><span className="side-icon lime-icon"><Icon name="calendar" /></span><div><p className="page-eyebrow">Coming up</p><h2>Deadlines</h2></div></div>
-          {!data.upcoming ? <p className="meta-text">Loading…</p> : data.upcoming.length ? <div className="side-list">{data.upcoming.slice(0, 3).map(item => <Link key={item.id} to={'/opportunities#opportunity-' + item.id}><span className="deadline-label">Due {formatDate(item.deadline)}</span><strong>{item.title}</strong></Link>)}</div> : <p className="meta-text">No upcoming deadlines yet.</p>}
-          <Link to="/opportunities" className="text-link">View opportunities →</Link>
-        </section>
-        {!!recommended?.length && <section className="surface-card side-card">
-          <div className="side-heading"><span className="side-icon"><Icon name="opportunities" /></span><div><p className="page-eyebrow">Based on your profile</p><h2>Opportunities for you</h2></div></div>
-          <div className="side-list">{recommended.map(item => <Link key={item.id} to={'/opportunities#opportunity-' + item.id}><span className="deadline-label">Due {formatDate(item.deadline)}</span><strong>{item.title}</strong></Link>)}</div>
-        </section>}
-        <section className="surface-card side-card"><div className="side-heading"><span className="side-icon"><Icon name="connect" /></span><div><p className="page-eyebrow">Your network</p><h2>People to connect with</h2></div></div>
-          {!people ? <p className="meta-text">Loading…</p> : people.length ? <div className="side-list">{people.map(person => <Link key={person.user_id} to={'/connect/people/' + person.user_id} className="person-row">
-            <span className="person-avatar">{(person.username || 'U')[0].toUpperCase()}</span><span className="min-w-0"><strong>{person.username}</strong><span className="meta-text">{person.department || person.user_type}</span></span>
-          </Link>)}</div> : <p className="meta-text">Explore the campus network.</p>}
-          <Link to="/connect" className="text-link">Find people →</Link>
-        </section>
-        <Link to="/notifications" className="notice-card"><Icon name="notifications" /><span>{data.unread == null ? 'Notifications' : data.unread + ' unread notification' + (data.unread === 1 ? '' : 's')}</span><span aria-hidden="true">→</span></Link>
-      </aside>
+      <section className="home-quick-links"><h2>Quick links</h2>
+        <Link to="/saved"><Icon name="bookmark" size={17} /> Saved items</Link>
+        <Link to="/groups"><Icon name="connect" size={17} /> Your groups</Link>
+        <Link to="/mentorship"><Icon name="mentorship" size={17} /> Mentorship</Link>
+      </section>
+    </aside>
+    <div className="social-main">
+      <div className="home-feed-tabs" role="group" aria-label="Filter feed">{tabs.map(value => <button key={value} type="button" aria-pressed={tab === value} onClick={() => setTab(value)}>{value}</button>)}</div>
+      <section className="feed-composer" aria-label="Create community content"><div className="composer-top"><Avatar name={profile?.username} /><Link to="/share?compose=1" className="composer-prompt">Share an update with your community</Link></div>
+        <div className="composer-tools"><Link to="/share?compose=1"><Icon name="share" size={17} /> Create post</Link><Link to="/ask?compose=1"><Icon name="ask" size={17} /> Ask a question</Link><Link to="/opportunities"><Icon name="opportunities" size={17} /> Opportunities</Link></div>
+      </section>
+      {failed && <p role="status" className="storage-note">Some activity could not be loaded. Try refreshing the page.</p>}
+      {!visible ? <p className="feed-empty" role="status">Loading your feed…</p> : visible.length ? <div className="feed-stream">{visible.map(item => <FeedItem key={item.kind + item.id} item={item} username={profile?.username} />)}</div> : <div className="feed-empty"><strong>No activity here yet</strong><p>Start a conversation with the community.</p><Link to="/share?compose=1" className="text-link">Create a post</Link></div>}
     </div>
+    <aside className="social-rail" aria-label="Community highlights">
+      <section className="rail-panel"><div className="rail-heading"><span className="rail-icon"><Icon name="calendar" size={19} /></span><h2>Upcoming deadlines</h2></div>
+        {!opportunities ? <p className="rail-muted">Loading…</p> : opportunities.length ? <div className="rail-list">{opportunities.map(item => <Link key={item.id} to={'/opportunities#opportunity-' + item.id}><small>{dateLabel(item.deadline)}</small><strong>{item.title}</strong></Link>)}</div> : <p className="rail-muted">No upcoming deadlines.</p>}
+        <Link to="/opportunities" className="rail-link">Explore opportunities <span aria-hidden="true">›</span></Link>
+      </section>
+      <section className="rail-panel"><div className="rail-heading"><span className="rail-icon"><Icon name="connect" size={19} /></span><h2>People to follow</h2></div>
+        {!people ? <p className="rail-muted">Loading…</p> : people.length ? <div className="rail-list">{people.map(person => <Link className="rail-person" key={person.user_id} to={'/connect/people/' + person.user_id}><Avatar name={person.username} size="small" /><span><strong>{person.username}</strong><small>{person.department || person.user_type}</small></span></Link>)}</div> : <p className="rail-muted">Explore your campus network.</p>}
+        <Link to="/connect" className="rail-link">Find people <span aria-hidden="true">›</span></Link>
+      </section>
+    </aside>
   </div>
 }
