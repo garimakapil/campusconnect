@@ -6,7 +6,7 @@ from rest_framework import status
 from .serializers import ProfileSerializer
 
 from rest_framework import generics
-from django.db.models import Q
+from django.db.models import Q, Count, Exists, OuterRef, Subquery
 from .serializers import PublicProfileSerializer
 
 from django.shortcuts import get_object_or_404
@@ -54,7 +54,20 @@ class PublicProfilesListView(generics.ListAPIView):
     def get_queryset(self):
         queryset = Profile.objects.filter(
             user__verification_status='verified'
-        ).select_related('user')
+        ).exclude(user=self.request.user).select_related('user')
+        outgoing = Connection.objects.filter(requester=self.request.user, recipient_id=OuterRef('user_id'))
+        incoming = Connection.objects.filter(requester_id=OuterRef('user_id'), recipient=self.request.user)
+        queryset = queryset.annotate(
+            qa_following=Exists(Follow.objects.filter(follower=self.request.user, following_id=OuterRef('user_id'))),
+            qa_sent_status=Subquery(outgoing.values('status')[:1]),
+            qa_received_status=Subquery(incoming.values('status')[:1]),
+            qa_sent_id=Subquery(outgoing.values('id')[:1]),
+            qa_received_id=Subquery(incoming.values('id')[:1]),
+            qa_followers=Count('user__followers', distinct=True),
+            qa_followed=Count('user__following', distinct=True),
+            qa_sent_accepted=Count('user__sent_connections', filter=Q(user__sent_connections__status='accepted'), distinct=True),
+            qa_received_accepted=Count('user__received_connections', filter=Q(user__received_connections__status='accepted'), distinct=True),
+        )
 
         # Search by name, department, skills or company
         search = self.request.query_params.get('search')

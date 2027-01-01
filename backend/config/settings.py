@@ -88,6 +88,7 @@ INSTALLED_APPS = [
     'notifications.apps.NotificationsConfig',
     'explore.apps.ExploreConfig',
     'campus_management.apps.CampusManagementConfig',
+      'community.apps.CommunityConfig',
 ]
 
 MIDDLEWARE = [
@@ -134,6 +135,7 @@ DATABASES = {
         'PORT': os.getenv('DB_PORT', '5432'),
         'OPTIONS': {
             'sslmode': os.getenv('DB_SSLMODE', 'require'),
+            'connect_timeout': int(os.getenv('DB_CONNECT_TIMEOUT', '5')),
         },
     }
 }
@@ -214,15 +216,31 @@ STATIC_URL = 'static/'
 
 MAILERS = {
     'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
+        'BACKEND': os.getenv('EMAIL_BACKEND', 'django.core.mail.backends.console.EmailBackend'),
+        'OPTIONS': ({
+            'host': os.getenv('EMAIL_HOST', ''),
+            'port': int(os.getenv('EMAIL_PORT', '587')),
+            'username': os.getenv('EMAIL_HOST_USER', ''),
+            'password': os.getenv('EMAIL_HOST_PASSWORD', ''),
+            'use_tls': _env_bool('EMAIL_USE_TLS', True),
+            'timeout': 20,
+        } if os.getenv('EMAIL_BACKEND') == 'django.core.mail.backends.smtp.EmailBackend' else {}),
     },
 }
+
+DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'noreply@campusconnect.invalid')
 
 
 AUTH_USER_MODEL = 'accounts.User'
 
+# Use a shared Django cache in multi-instance deployments for a shared limit.
+LOGIN_RATE_LIMIT = os.getenv('LOGIN_RATE_LIMIT', '10/min')
+
 # Django REST Framework configuration
 REST_FRAMEWORK = {
+    # Trust forwarded client addresses only when explicitly configured for a
+    # known, sanitizing reverse-proxy chain.
+    'NUM_PROXIES': int(os.getenv('TRUSTED_PROXY_COUNT', '0')),
     'DEFAULT_AUTHENTICATION_CLASSES': [
         'rest_framework_simplejwt.authentication.JWTAuthentication',
     ],

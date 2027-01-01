@@ -1,6 +1,6 @@
 
 import { useCallback, useEffect, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { Link, useOutletContext, useParams } from 'react-router-dom'
 import {
   getPublicProfile,
   followUser,
@@ -11,6 +11,7 @@ import {
 
 function PublicProfilePage() {
   const { userId } = useParams()
+  const { profile: viewer } = useOutletContext() || {}
 
   const [profile, setProfile] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -174,6 +175,8 @@ function PublicProfilePage() {
 
         {/* Follow and Connect buttons */}
         <div className="mt-6 flex flex-wrap gap-3">
+          {viewer?.user_type === 'student' && ['alumni', 'faculty'].includes(profile.user_type) &&
+            <Link className="btn-primary" to={'/mentorship?mentor=' + userId}>Request mentorship</Link>}
 
           <button
             onClick={handleFollow}

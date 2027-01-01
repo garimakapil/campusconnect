@@ -6,7 +6,7 @@ services:
     rootDir: backend
     buildCommand: pip install -r requirements.txt
     startCommand: python manage.py migrate --noinput && python -m gunicorn config.wsgi:application --bind 0.0.0.0:$PORT
-    healthCheckPath: /api/v1/health/
+    healthCheckPath: /api/v1/ready/
     envVars:
       - key: CAMPUSCONNECT_ENV
         value: staging

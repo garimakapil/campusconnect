@@ -28,14 +28,15 @@ export async function login(username, password) {
     body: JSON.stringify({ username, password }),
   })
 
-  const data = await response.json()
+  const data = await response.json().catch(() => null)
 
   if (!response.ok) {
     throw new Error(
-      data.detail || 'Login failed. Check your credentials.'
+      data?.detail || (response.status === 429 ? 'Too many login attempts. Please try again later.' : 'Login failed. Check your credentials.')
     )
   }
 
+  if (!data?.access || !data?.refresh) throw new Error('Invalid login response. Please try again.')
   saveTokens(data)
   return data
 }
@@ -57,9 +58,9 @@ async function refreshAccessToken() {
     body: JSON.stringify({ refresh }),
   })
 
-  const data = await response.json()
+  const data = await response.json().catch(() => null)
 
-  if (!response.ok || !data.access) {
+  if (!response.ok || !data?.access) {
     logout()
     throw new Error('Session expired. Please log in again.')
   }
@@ -69,7 +70,7 @@ async function refreshAccessToken() {
 }
 
 // Common API request function with automatic token refresh.
-async function authenticatedRequest(endpoint, options = {}) {
+export async function authenticatedRequest(endpoint, options = {}) {
   let token = sessionStorage.getItem('access_token')
 
   if (!token) {
@@ -102,6 +103,16 @@ async function authenticatedRequest(endpoint, options = {}) {
   }
 
   return data
+}
+
+export async function authenticatedBlob(endpoint) {
+  let token = sessionStorage.getItem('access_token')
+  if (!token) throw new Error('Please log in to continue.')
+  const fetchImage = value => fetch(`${API_BASE_URL}${endpoint}`, { headers: { Authorization: `Bearer ${value}` } })
+  let response = await fetchImage(token)
+  if (response.status === 401) response = await fetchImage(await refreshAccessToken())
+  if (!response.ok) throw new Error('Image unavailable.')
+  return response.blob()
 }
 
 // Get logged-in user's profile.
@@ -195,6 +206,9 @@ export async function getOpportunities() {
 }
 
 export async function createOpportunity(opportunityData) {
+  if (opportunityData instanceof FormData) {
+    return authenticatedRequest('/opportunities/', { method: 'POST', body: opportunityData })
+  }
   return authenticatedRequest('/opportunities/', {
     method: 'POST',
     headers: {

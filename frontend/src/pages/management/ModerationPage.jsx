@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { getModerationQueue, moderateItem } from '../../services/auth'
+import PosterPreview from '../../components/ui/PosterPreview'
 
 const filters = [
   ['all', 'All queues'],
@@ -8,6 +9,7 @@ const filters = [
   ['comments', 'Comments'],
   ['posts', 'Posts'],
   ['opportunities', 'Opportunities'],
+  ['events', 'Events'],
   ['reports', 'Safety reports'],
 ]
 
@@ -109,6 +111,7 @@ function ModerationPage() {
                   <time className="text-xs text-slate-400" dateTime={item.created_at}>{formatDate(item.created_at)}</time>
                 </div>
                 <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-slate-700">{item.body}</p>
+                {item.has_poster && <PosterPreview id={item.id} title={item.title} />}
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
                   <p className="text-xs text-slate-500">{report ? `Reported by ${item.author} about ${item.reported_user}` : `Submitted by ${item.author}`}</p>
                   <div className="flex flex-wrap gap-2">

@@ -1,87 +1,101 @@
-import { Link } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useOutletContext } from 'react-router-dom'
+import { getQuestions, getPosts, getOpportunities, getPeople, getUnreadNotificationCount } from '../../services/auth'
+import Icon from '../../components/ui/Icon'
+import { CampusArt } from '../../components/ui/CampusArt'
+import SaveButton from '../../components/ui/SaveButton'
 
-const featured = [
-  { title: 'Ask the community', description: 'Get advice and share what you know.', path: '/ask', icon: 'ask', tone: 'forest', eyebrow: 'QUESTIONS & ANSWERS', action: 'Browse questions' },
-  { title: 'Meet your people', description: 'Find students, alumni, and faculty.', path: '/connect', icon: 'connect', tone: 'sage', eyebrow: 'CAMPUS NETWORK', action: 'Find connections' },
-  { title: 'Find an opportunity', description: 'Explore roles, events, and more.', path: '/opportunities', icon: 'opportunities', tone: 'clay', eyebrow: 'GROW YOUR PATH', action: 'View opportunities' },
-]
-
-const moreWays = [
-  { title: 'Share', description: 'Ideas, knowledge, and experiences', path: '/share', icon: 'share' },
-  { title: 'Explore', description: 'Search across your community', path: '/explore', icon: 'explore' },
-  { title: 'Messages', description: 'Continue a conversation', path: '/messages', icon: 'messages' },
-  { title: 'Notifications', description: 'Catch up on recent activity', path: '/notifications', icon: 'notifications' },
-]
-
-function Icon({ name, size = 20 }) {
-  const base = { width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true }
-  if (name === 'ask') return <svg {...base}><path d="M9.5 9a2.6 2.6 0 1 1 4.7 1.5c-.8 1-2.2 1.4-2.2 3" /><path d="M12 17.5h.01M4 4h16v16H4z" /></svg>
-  if (name === 'share') return <svg {...base}><path d="M12 16V4m0 0L7 9m5-5 5 5" /><path d="M5 13v7h14v-7" /></svg>
-  if (name === 'opportunities') return <svg {...base}><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M8 7V4h8v3M3 12h18m-11 0v2h4v-2" /></svg>
-  if (name === 'connect') return <svg {...base}><circle cx="9" cy="8" r="3" /><circle cx="17" cy="9" r="2.5" /><path d="M3 20a6 6 0 0 1 12 0m1-3a4 4 0 0 1 5 3" /></svg>
-  if (name === 'explore') return <svg {...base}><circle cx="10.5" cy="10.5" r="7.5" /><path d="m16 16 5 5M13.5 7.5l-2 5-5 2 2-5 5-2Z" /></svg>
-  if (name === 'messages') return <svg {...base}><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6.5a7.5 7.5 0 1 1 17-3Z" /><path d="M7 11h7M7 14h5" /></svg>
-  return <svg {...base}><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg>
+const list = data => Array.isArray(data) ? data : data?.results || []
+const dateValue = value => value ? new Date(value).getTime() || 0 : 0
+const formatDate = value => dateValue(value) ? new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(new Date(value)) : ''
+const filters = ['All activity', 'Questions', 'Posts']
+const profileTerms = profile => [profile?.department, profile?.skills, profile?.interests]
+  .filter(Boolean).flatMap(value => String(value).toLowerCase().split(/[,;|]/))
+  .map(value => value.trim()).filter(value => value.length >= 4)
+const matchScore = (item, terms) => {
+  const text = [item.title, item.description, item.department, item.skills, item.interests, item.organization].filter(Boolean).join(' ').toLowerCase()
+  return terms.filter(term => text.includes(term)).length
 }
 
-function FeaturedCard({ item, index }) {
-  const tones = {
-    forest: 'bg-[#234d3b] text-white border-[#234d3b] hover:bg-[#1d4232]',
-    sage: 'bg-[#e8eee6] text-[#263b2d] border-[#dce5d9] hover:bg-[#e0e9de]',
-    clay: 'bg-[#f1e7df] text-[#4c342a] border-[#e9d9ce] hover:bg-[#eddfd4]',
-  }
-  const iconTone = { forest: 'bg-white/10 text-white', sage: 'bg-white/70 text-[#41614a]', clay: 'bg-white/70 text-[#a45e42]' }
-
-  return (
-    <Link to={item.path} className={`group relative flex min-h-[236px] flex-col overflow-hidden rounded-2xl border p-5 transition duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-slate-900/[0.06] sm:p-6 ${tones[item.tone]}`}>
-      <span className="absolute right-5 top-4 text-[10px] font-bold tracking-[0.16em] opacity-45">0{index + 1}</span>
-      <span className={`flex h-11 w-11 items-center justify-center rounded-xl ${iconTone[item.tone]}`}><Icon name={item.icon} /></span>
-      <p className="mt-5 text-[10px] font-bold tracking-[0.15em] opacity-65">{item.eyebrow}</p>
-      <h2 className="mt-1 text-xl font-semibold tracking-tight">{item.title}</h2>
-      <p className="mt-1 text-sm leading-5 opacity-75">{item.description}</p>
-      <span className="mt-auto inline-flex items-center gap-2 pt-5 text-xs font-bold">{item.action}<span aria-hidden="true" className="transition-transform group-hover:translate-x-1">→</span></span>
-      {item.tone === 'forest' && <span aria-hidden="true" className="absolute -bottom-14 -right-12 h-40 w-40 rounded-full border border-white/10"><span className="absolute inset-5 rounded-full border border-white/10" /></span>}
-      {item.tone === 'clay' && <span aria-hidden="true" className="absolute -bottom-12 -right-8 h-36 w-36 rounded-full border border-[#a45e42]/10" />}
-    </Link>
-  )
-}
-
-function HomePage() {
-  return (
-    <div className="mx-auto max-w-6xl space-y-9 lg:space-y-11">
-      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[#e0e4dc] pb-6">
-        <div>
-          <p className="page-eyebrow">CampusConnect / Home</p>
-          <h1 className="mt-2 max-w-2xl text-3xl font-bold tracking-[-0.04em] text-[#203329] sm:text-4xl">Your campus, closer.</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-[#6b756d] sm:text-base">A place to meet people, exchange ideas, and find your next opportunity.</p>
+export default function HomePage() {
+  const { profile } = useOutletContext() || {}
+  const [data, setData] = useState({ activity: null, upcoming: null, people: null, unread: null })
+  const [partial, setPartial] = useState(false)
+  const [filter, setFilter] = useState('All activity')
+  useEffect(() => {
+    let alive = true
+    const update = values => { if (alive) setData(previous => ({ ...previous, ...values })) }
+    const failed = values => { if (alive) setPartial(true); update(values) }
+    Promise.allSettled([getQuestions(), getPosts()]).then(results => {
+      if (!alive) return
+      const [questions, posts] = results.map(result => result.status === 'fulfilled' ? result.value : null)
+      if (results.some(result => result.status === 'rejected')) setPartial(true)
+      update({ activity: [
+        ...list(questions).map(item => ({ ...item, kind: 'Question', href: '/ask/questions/' + item.id })),
+        ...list(posts).map(item => ({ ...item, kind: 'Post', href: '/share#post-' + item.id })),
+      ].sort((a, b) => dateValue(b.created_at) - dateValue(a.created_at)).slice(0, 20) })
+    })
+    getOpportunities().then(opportunities => {
+      const upcoming = list(opportunities).filter(item => dateValue(item.deadline) >= new Date().setHours(0, 0, 0, 0)).sort((a, b) => dateValue(a.deadline) - dateValue(b.deadline))
+      update({ upcoming })
+    }).catch(() => failed({ upcoming: [] }))
+    getPeople().then(people => update({ people: list(people) })).catch(() => failed({ people: [] }))
+    getUnreadNotificationCount().then(unread => update({ unread: unread?.count ?? null })).catch(() => failed({ unread: null }))
+    return () => { alive = false }
+  }, [])
+  const activity = data.activity?.filter(item => filter === 'All activity' || (filter === 'Questions' ? item.kind === 'Question' : item.kind === 'Post')).slice(0, 8)
+  const terms = profileTerms(profile)
+  const recommended = data.upcoming?.filter(item => matchScore(item, terms) > 0)
+    .sort((a, b) => matchScore(b, terms) - matchScore(a, terms) || dateValue(a.deadline) - dateValue(b.deadline)).slice(0, 3)
+  const people = data.people ? [...data.people].sort((a, b) => matchScore(b, terms) - matchScore(a, terms)).slice(0, 3) : null
+  return <div className="page-wrap dashboard space-y-7">
+    <header className="welcome-hero">
+      <div className="welcome-copy">
+        <p className="hero-eyebrow"><span /> Campus dashboard</p>
+        <h1>Welcome back{profile?.username ? ', ' + profile.username : ''}<span className="hero-period">.</span></h1>
+        <p className="hero-description">Your campus conversations, connections and opportunities, all in one place.</p>
+        <div className="mt-5 flex flex-wrap gap-2">
+          <Link to="/ask?compose=1" className="hero-primary"><Icon name="ask" size={18} /> Ask a question</Link>
+          <Link to="/share?compose=1" className="hero-secondary"><Icon name="share" size={18} /> Share a post</Link>
+          <Link to="/connect" className="hero-secondary"><Icon name="connect" size={18} /> Find people</Link>
         </div>
-        <Link to="/profile" className="btn-secondary">Go to my profile <span aria-hidden="true">↗</span></Link>
-      </header>
-
-      <section aria-labelledby="start-title">
-        <div className="mb-4 flex items-center justify-between gap-3">
-          <div><p className="page-eyebrow">Start with what matters</p><h2 id="start-title" className="mt-1 text-lg font-semibold tracking-tight text-[#28382d]">Your community, at a glance</h2></div>
-          <span className="hidden text-xs font-medium text-[#929a91] sm:inline">Connect · Learn · Grow</span>
-        </div>
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {featured.map((item, index) => <FeaturedCard key={item.path} item={item} index={index} />)}
-        </div>
+      </div>
+      <CampusArt className="hero-art" />
+    </header>
+    {partial && <p role="status" className="storage-note">Some sections could not be loaded. Refresh the page to try again.</p>}
+    <div className="dashboard-grid">
+      <section className="min-w-0 space-y-4" aria-labelledby="activity-title">
+        <div className="section-heading"><div><p className="page-eyebrow">Community</p><h2 id="activity-title">Recent activity</h2></div><Link to="/explore" className="text-link">Explore all <span aria-hidden="true">↗</span></Link></div>
+        <div className="filter-tabs" role="group" aria-label="Filter activity">{filters.map(value => <button key={value} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)}>{value}</button>)}</div>
+        {!activity ? <p role="status" className="surface-card p-6">Loading activity…</p> : !activity.length ? <div className="surface-card empty-panel"><h3>No activity here yet</h3><Link className="text-link" to="/ask">Browse questions</Link></div> : activity.map(item => <article key={item.kind + item.id} className="surface-card activity-card">
+          <div className="flex items-center gap-3">
+            <span className={'activity-icon ' + (item.kind === 'Post' ? 'post-icon' : '')}><Icon name={item.kind === 'Question' ? 'ask' : 'share'} /></span>
+            <div className="min-w-0"><p className="font-semibold text-ink">{item.is_anonymous ? 'Anonymous' : item.author_name || 'Campus member'}</p>
+              <p className="meta-text">{item.kind} · {formatDate(item.created_at)}</p></div>
+          </div>
+          <Link to={item.href} className="activity-title">{item.title || 'Community post'}</Link>
+          <p className="activity-description">{item.description || item.content}</p>
+          <div className="activity-footer"><Link to={item.href} className="text-link">{item.kind === 'Question' ? 'View question' : 'View posts'} →</Link>
+            <SaveButton username={profile?.username} item={{ key: item.kind.toLowerCase() + ':' + item.id, kind: item.kind, title: item.title || 'Community post', href: item.href }} /></div>
+        </article>)}
       </section>
-
-      <section aria-labelledby="more-title">
-        <div className="mb-4"><p className="page-eyebrow">Keep moving</p><h2 id="more-title" className="mt-1 text-lg font-semibold tracking-tight text-[#28382d]">More ways to take part</h2></div>
-        <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-          {moreWays.map((item) => (
-            <Link key={item.path} to={item.path} className="group flex min-w-0 items-center gap-3 rounded-xl border border-[#e2e5df] bg-[#fffefa] p-4 transition hover:border-[#c3d2c3] hover:bg-white hover:shadow-sm">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#eef4f0] text-[#42634c]"><Icon name={item.icon} size={18} /></span>
-              <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-[#2b3b30]">{item.title}</span><span className="mt-0.5 block truncate text-xs text-[#858e85]">{item.description}</span></span>
-              <span aria-hidden="true" className="text-sm text-[#a1aaa0] transition group-hover:translate-x-0.5 group-hover:text-[#356047]">→</span>
-            </Link>
-          ))}
-        </div>
-      </section>
+      <aside className="space-y-4">
+        <section className="surface-card side-card"><div className="side-heading"><span className="side-icon lime-icon"><Icon name="calendar" /></span><div><p className="page-eyebrow">Coming up</p><h2>Deadlines</h2></div></div>
+          {!data.upcoming ? <p className="meta-text">Loading…</p> : data.upcoming.length ? <div className="side-list">{data.upcoming.slice(0, 3).map(item => <Link key={item.id} to={'/opportunities#opportunity-' + item.id}><span className="deadline-label">Due {formatDate(item.deadline)}</span><strong>{item.title}</strong></Link>)}</div> : <p className="meta-text">No upcoming deadlines yet.</p>}
+          <Link to="/opportunities" className="text-link">View opportunities →</Link>
+        </section>
+        {!!recommended?.length && <section className="surface-card side-card">
+          <div className="side-heading"><span className="side-icon"><Icon name="opportunities" /></span><div><p className="page-eyebrow">Based on your profile</p><h2>Opportunities for you</h2></div></div>
+          <div className="side-list">{recommended.map(item => <Link key={item.id} to={'/opportunities#opportunity-' + item.id}><span className="deadline-label">Due {formatDate(item.deadline)}</span><strong>{item.title}</strong></Link>)}</div>
+        </section>}
+        <section className="surface-card side-card"><div className="side-heading"><span className="side-icon"><Icon name="connect" /></span><div><p className="page-eyebrow">Your network</p><h2>People to connect with</h2></div></div>
+          {!people ? <p className="meta-text">Loading…</p> : people.length ? <div className="side-list">{people.map(person => <Link key={person.user_id} to={'/connect/people/' + person.user_id} className="person-row">
+            <span className="person-avatar">{(person.username || 'U')[0].toUpperCase()}</span><span className="min-w-0"><strong>{person.username}</strong><span className="meta-text">{person.department || person.user_type}</span></span>
+          </Link>)}</div> : <p className="meta-text">Explore the campus network.</p>}
+          <Link to="/connect" className="text-link">Find people →</Link>
+        </section>
+        <Link to="/notifications" className="notice-card"><Icon name="notifications" /><span>{data.unread == null ? 'Notifications' : data.unread + ' unread notification' + (data.unread === 1 ? '' : 's')}</span><span aria-hidden="true">→</span></Link>
+      </aside>
     </div>
-  )
+  </div>
 }
-
-export default HomePage
