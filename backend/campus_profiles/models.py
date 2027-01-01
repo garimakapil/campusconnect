@@ -14,6 +14,8 @@ class Profile(models.Model):
     graduation_year = models.PositiveIntegerField(null=True, blank=True)
 
     bio = models.TextField(blank=True)
+    avatar_data = models.TextField(blank=True, default='')
+    cover_data = models.TextField(blank=True, default='')
     skills = models.TextField(blank=True)
     interests = models.TextField(blank=True)
 
@@ -99,3 +101,4 @@ class Connection(models.Model):
 
     def __str__(self):
         return f"{self.requester} → {self.recipient} ({self.status})"
+
