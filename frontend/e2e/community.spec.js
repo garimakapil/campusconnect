@@ -78,18 +78,19 @@ test('cross-account mentorship, group and event workflows', async ({ browser }) 
   await student.close(); await faculty.close()
 })
 
-test('moderation, settings and responsive navigation', async ({ page, browser }) => {
+test('moderation, settings and responsive navigation', async ({ page, browser }, testInfo) => {
   await login(page, 'qa_student')
   await closePoster(page)
   const token = await page.evaluate(() => sessionStorage.getItem('access_token'))
+  const title = 'QA moderation question ' + testInfo.retry
   const created = await page.request.post(`${api}/ask/questions/`, { headers: { Authorization: `Bearer ${token}` },
-    data: { title: 'QA moderation question', description: 'Review this question', category: 'general' } })
+    data: { title, description: 'Review this question', category: 'general' } })
   expect(created.status()).toBe(201)
   const staff = await browser.newPage()
   await login(staff, 'qa_staff')
   await closePoster(staff)
   await staff.goto('/moderation')
-  const item = staff.locator('article').filter({ hasText: 'QA moderation question' })
+  const item = staff.locator('article').filter({ hasText: title })
   await item.getByRole('button', { name: /Approve/i }).click()
   await expect(staff.getByText('Item approved and published.')).toBeVisible()
   await page.goto('/settings')
